@@ -15,7 +15,7 @@
   z-index: 20;
 
   @media (max-width: $breakpoint-mobile) {
-    padding: 2rem $spacing-sm; // Adjust for mobile
+    padding: 5.5rem $spacing-sm 3rem; // Clear fixed header while stacking cleanly on mobile
     height: auto;
     min-height: unset; // Stack normally on mobile
   }
@@ -42,7 +42,8 @@
   text-shadow: 0 0 20px rgba(50, 100, 255, 0.5);
 
   @media (max-width: $breakpoint-mobile) {
-    font-size: 2rem;
+    font-size: clamp(1.25rem, 5.2vw, 2rem);
+    line-height: 1.15;
   }
 }
 

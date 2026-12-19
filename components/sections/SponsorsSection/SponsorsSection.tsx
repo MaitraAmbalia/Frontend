@@ -40,7 +40,7 @@ export default function SponsorsSection() {
   return (
     <section className={styles.sponsorsSection} id="sponsors">
       <div className={styles.sectionContent}>
-        <h2 className={styles.sectionTitle}>Our Sponsors</h2>
+        <h2 className={styles.sectionTitle}>Previous Sponsors</h2>
 
         {SPONSORS_ANNOUNCED ? (
           <div className={styles.sponsorsGrid}>
