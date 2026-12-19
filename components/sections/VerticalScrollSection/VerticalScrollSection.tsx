@@ -1,6 +1,7 @@
 import styles from './VerticalScrollSection.module.scss';
 import SponsorCard from "./SponserCard";
 import ScrollStack, { ScrollStackItem } from './ScrollStack';
+import { TRACKS_ANNOUNCED } from '@/lib/config/tracks';
 
 const SPONSORS = [
     { logo: "⚡", name: "Scroll Sync", description: "Animations are synced with user scroll.", backgroundImage: "/Card_final.svg" },
@@ -10,6 +11,22 @@ const SPONSORS = [
 ];
 
 export default function VerticalScrollSection() {
+    if (!TRACKS_ANNOUNCED) {
+        return (
+            <section id="tracks" className={styles.tbaContainer} data-scroll-section>
+                <div className={styles.tbaContent}>
+                    <h2 className={styles.tbaSectionTitle}>Tracks</h2>
+                    <div className={styles.placeholderCard}>
+                        <h3 className={styles.placeholderTitle}>TRACKS TO BE ANNOUNCED</h3>
+                        <p className={styles.placeholderSubtitle}>
+                            Exciting challenges await you at HackAMined 2.0 — 2027. Official tracks and problem statements will be revealed soon!
+                        </p>
+                    </div>
+                </div>
+            </section>
+        );
+    }
+
     return (
         <section className={styles.container} data-scroll-section="vertical" data-scroll-multiplier="1">
             <div className={styles.contentWrapper}>

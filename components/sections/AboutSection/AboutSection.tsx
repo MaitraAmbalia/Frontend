@@ -30,6 +30,17 @@ export default function AboutSection() {
 
       {/* SECOND HALF: Stats / Spaceship */}
       <div className={styles.statsWrapper}>
+        {/* Historical Edition Highlights Heading */}
+        <div className={styles.highlightsHeader}>
+          <h3 className={styles.highlightsTitle}>
+            HACKAMINED 1.0 — 2026 HIGHLIGHTS
+          </h3>
+          <p className={styles.highlightsSubtitle}>
+            The following statistics represent the achievements of our previous
+            edition, held in 2026.
+          </p>
+        </div>
+
         {/* Central Screen */}
         <div className={styles.centralScreen}>
           {/* The mainbanner.svg acts as the frame */}

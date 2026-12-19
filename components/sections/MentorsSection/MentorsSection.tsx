@@ -6,6 +6,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import styles from "./MentorsSection.module.scss";
 import Starfield from "@/components/ui/Starfield/Starfield";
 import { LinkedInIcon } from "@/components/ui/Icons/Icons";
+import {
+  MENTORS_SECTION_ENABLED,
+  MENTORS_ANNOUNCED,
+} from "@/lib/config/mentors";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -134,7 +138,7 @@ export default function MentorsSection() {
   }, []);
 
   useLayoutEffect(() => {
-    if (!isMounted) return;
+    if (!MENTORS_SECTION_ENABLED || !isMounted) return;
 
     const ctx = gsap.context(() => {
       // Animate Main Title
@@ -154,27 +158,29 @@ export default function MentorsSection() {
         },
       );
 
-      // Animate Cards
-      gsap.fromTo(
-        `.${styles.card}`,
-        {
-          y: 50,
-          opacity: 0,
-          scale: 0.9,
-        },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: "back.out(1.5)",
-          scrollTrigger: {
-            trigger: `.${styles.grid}`,
-            start: "top 85%",
+      // Animate Cards only when announced mentors are rendered
+      if (MENTORS_ANNOUNCED && mentors.length > 0) {
+        gsap.fromTo(
+          `.${styles.card}`,
+          {
+            y: 50,
+            opacity: 0,
+            scale: 0.9,
           },
-        },
-      );
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.6,
+            stagger: 0.1,
+            ease: "back.out(1.5)",
+            scrollTrigger: {
+              trigger: `.${styles.grid}`,
+              start: "top 85%",
+            },
+          },
+        );
+      }
 
       // Background subtle movement
       gsap.to(`.${styles.bgDecoration}`, {
@@ -191,6 +197,10 @@ export default function MentorsSection() {
 
     return () => ctx.revert();
   }, [isMounted]);
+
+  if (!MENTORS_SECTION_ENABLED) {
+    return null;
+  }
 
   if (!isMounted) {
     return (
@@ -209,53 +219,63 @@ export default function MentorsSection() {
 
       <h1 className={styles.title}>Meet Our Mentors</h1>
 
-      <div className={styles.grid}>
-        {mentors.map((mentor) => (
-          <div key={mentor.id} className={styles.card}>
-            <div className={styles.imageWrapper}>
-              <img
-                src={mentor.image}
-                alt={mentor.name}
-                onError={(e) => {
-                  e.currentTarget.src =
-                    "https://ui-avatars.com/api/?name=" +
-                    mentor.name +
-                    "&background=random";
-                }}
-              />
-            </div>
-            <h3 className={styles.name}>{mentor.name}</h3>
-
-            <div className={styles.infoContainer}>
-              {mentor.companyLogo && (
+      {MENTORS_ANNOUNCED && mentors.length > 0 ? (
+        <div className={styles.grid}>
+          {mentors.map((mentor) => (
+            <div key={mentor.id} className={styles.card}>
+              <div className={styles.imageWrapper}>
                 <img
-                  src={mentor.companyLogo}
-                  alt="Company logo"
-                  className={styles.companyLogo}
+                  src={mentor.image}
+                  alt={mentor.name}
                   onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                    e.currentTarget.src =
+                      "https://ui-avatars.com/api/?name=" +
+                      mentor.name +
+                      "&background=random";
                   }}
                 />
-              )}
-              {mentor.trackTitle && (
-                <p className={styles.trackTitle}>{mentor.trackTitle}</p>
-              )}
-            </div>
+              </div>
+              <h3 className={styles.name}>{mentor.name}</h3>
 
-            <div className={styles.socials}>
-              {mentor.linkedin && (
-                <a
-                  href={mentor.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <LinkedInIcon />
-                </a>
-              )}
+              <div className={styles.infoContainer}>
+                {mentor.companyLogo && (
+                  <img
+                    src={mentor.companyLogo}
+                    alt="Company logo"
+                    className={styles.companyLogo}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+                {mentor.trackTitle && (
+                  <p className={styles.trackTitle}>{mentor.trackTitle}</p>
+                )}
+              </div>
+
+              <div className={styles.socials}>
+                {mentor.linkedin && (
+                  <a
+                    href={mentor.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <LinkedInIcon />
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className={styles.placeholderCard}>
+          <h2 className={styles.placeholderTitle}>MENTORS TO BE ANNOUNCED</h2>
+          <p className={styles.placeholderSubtitle}>
+            Meet the experts who will guide you at HackAMined 2.0 — 2027. Our
+            mentor lineup will be revealed soon!
+          </p>
+        </div>
+      )}
     </section>
   );
 }

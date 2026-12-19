@@ -2,8 +2,8 @@ import OrganizersSection from "@/components/sections/OrganizersSection/Organizer
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Organizing Team | Hackamined',
-    description: 'Meet the team behind Hackamined 2026.',
+    title: 'Organizing Team | Hackamined 2.0 — 2027',
+    description: 'Meet the team behind Hackamined 2.0 — 2027.',
 };
 
 export default function OrganizersPage() {

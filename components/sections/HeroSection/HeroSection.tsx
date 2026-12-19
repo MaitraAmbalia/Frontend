@@ -65,7 +65,7 @@ export default function HeroSection() {
           src="/HackaMined.png"
           width={800}
           height={300}
-          alt="HackaMined Title"
+          alt="HackaMined 2.0 — 2027 Title"
           className={styles.titleImage}
           priority
           unoptimized

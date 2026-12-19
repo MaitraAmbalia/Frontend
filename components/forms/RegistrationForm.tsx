@@ -123,7 +123,7 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
                         fontWeight: '600',
                         margin: 0
                     }}>
-                        Registration is currently closed. No new registrations are being accepted at this time.
+                        Registrations for HackAMined 2.0 — 2027 will open soon. Stay tuned for official announcements!
                     </p>
                 </div>
             )}

@@ -5,12 +5,13 @@ import { usePathname } from "next/navigation";
 import styles from "./Header.module.scss";
 import { NavItem } from "@/types";
 import { useAuthStore } from "@/lib/stores/authStore";
+import { MENTORS_SECTION_ENABLED } from "@/lib/config/mentors";
 
 const baseNavItems: NavItem[] = [
   //{ label: 'TRACKS', href: '/tracks' },
   { label: "CONTACT", href: "/contact" },
   { label: "ORGANIZERS", href: "/organizers" },
-  { label: "MENTORS", href: "/mentors" },
+  ...(MENTORS_SECTION_ENABLED ? [{ label: "MENTORS", href: "/mentors" }] : []),
 ];
 
 export default function Header() {

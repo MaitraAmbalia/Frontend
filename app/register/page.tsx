@@ -40,7 +40,7 @@ export default function RegisterPage() {
         try {
             // Check if registration is enabled
             if (!REGISTRATION_ENABLED) {
-                setError('Registrations are currently closed.');
+                setError('Registrations will open soon. Stay tuned for official announcements!');
                 setIsSubmitting(false);
                 return;
             }
@@ -110,7 +110,7 @@ export default function RegisterPage() {
         );
     }
 
-    // Show registration closed message if registrations are disabled
+    // Show registrations opening soon message if registrations are disabled
     if (!REGISTRATION_ENABLED) {
         return (
             <main className={`${styles.pageContainer} ${styles.centerContent}`}>
@@ -119,16 +119,16 @@ export default function RegisterPage() {
                 <div className={styles.loginWrapper}>
                     <div className={styles.tempSignInCard}>
                         <div className={styles.panelContent}>
-                            <p className={styles.year}>HACKaMINeD 2026</p>
+                            <p className={styles.year}>HACKaMINeD 2.0 — 2027</p>
 
                             <p className={styles.tagline}>
                                 CODE • COMPETE • CONQUER
                             </p>
 
                             <div className={styles.formRegion}>
-                                <h2>Registration Closed</h2>
+                                <h2>REGISTRATIONS OPENING SOON</h2>
                                 <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '1.1rem', marginBottom: '2rem' }}>
-                                    Thank you for your interest! Registrations for HACKaMINeD 2026 are now closed.
+                                    Registrations for HackAMined 2.0 — 2027 will open soon. Stay tuned for official announcements!
                                 </p>
 
                                 <div style={{ marginTop: '2rem', textAlign: 'center' }}>
@@ -171,7 +171,7 @@ export default function RegisterPage() {
             <div className={styles.loginWrapper}>
                 <div className={styles.tempSignInCard}>
                     <div className={styles.panelContent}>
-                        <p className={styles.year}>HACKaMINeD 2026</p>
+                        <p className={styles.year}>HACKaMINeD 2.0 — 2027</p>
 
                         <p className={styles.tagline}>
                             CODE • COMPETE • CONQUER

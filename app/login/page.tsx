@@ -69,7 +69,7 @@ export default function LoginPage() {
       <div className={styles.loginWrapper}>
         <div className={styles.tempSignInCard}>
           <div className={styles.panelContent}>
-            <p className={styles.year}>HackaMined 2026</p>
+            <p className={styles.year}>HackaMined 2.0 — 2027</p>
 
             <p className={styles.tagline}>CODE • COMPETE • CONQUER</p>
 

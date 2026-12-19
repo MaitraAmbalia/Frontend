@@ -18,8 +18,14 @@ const brunoAce = Bruno_Ace({
 });
 
 export const metadata: Metadata = {
-  title: "HACKAMINED 2026 - The Ultimate Hackathon",
-  description: "Join the ultimate 24-hour hackathon experience. March 15-16, 2026. Build, innovate, and win prizes.",
+  title: "HACKAMINED 2.0 — 2027 - The Ultimate Hackathon",
+  description:
+    "Join HackAMined 2.0 — 2027, the ultimate 48-hour hackathon experience. Build, innovate, and win prizes.",
+  openGraph: {
+    title: "HACKAMINED 2.0 — 2027 - The Ultimate Hackathon",
+    description:
+      "Join HackAMined 2.0 — 2027, the ultimate 48-hour hackathon experience. Build, innovate, and win prizes.",
+  },
 };
 
 export default function RootLayout({
