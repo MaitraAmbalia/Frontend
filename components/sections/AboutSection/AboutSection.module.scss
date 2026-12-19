@@ -323,8 +323,6 @@
   justify-content: center;
   align-items: center;
   text-align: center;
-  // Adjusted padding: Top 1rem, Sides 1.5rem, Bottom 3rem (increased gap)
-  padding: 1rem 2.5rem 2.5rem 2rem;
 
   @media (max-width: $breakpoint-mobile) {
     position: relative;
@@ -369,23 +367,34 @@
     z-index: -1;
   }
 
+  // The banner artwork has transparent space and side decorations.
+  // Keep text within the cream panel, which occupies the center of the image.
+  .statContent {
+    position: absolute;
+    top: 45%;
+    left: 49%;
+    width: 40%;
+    transform: translate(-50%, -50%);
+  }
+
   .statValue {
     font-family: inherit;
     // Scale relative to container width (using cqw units)
-    font-size: 18cqw;
+    font-size: 11cqw;
     font-weight: 800;
     color: #000;
     line-height: 1;
-    margin-bottom: 2cqw;
+    margin-bottom: 1.25cqw;
   }
 
   .statLabel {
     font-family: inherit;
-    font-size: 8cqw;
+    font-size: 4.8cqw;
     font-weight: 600;
     text-transform: uppercase;
     color: #000;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
   }
 }
 

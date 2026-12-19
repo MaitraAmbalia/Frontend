@@ -48,7 +48,7 @@
 
 .inputGroup {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   padding: 0.6rem 0;
@@ -67,26 +67,20 @@
 }
 
 .valueWrapper {
-  position: relative;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.valueWrapper::before {
-  content: "................................................";
-  position: absolute;
-  left: 0;
-  top: 75%;
-  transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.2);
-  pointer-events: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 0;
+  text-align: left;
 }
 
 .deviceInput {
-  flex: 1;
+  width: 100%;
+  min-width: 0;
   background: transparent;
   border: none;
+  border-bottom: 2px dotted rgba(255, 255, 255, 0.25);
   outline: none;
   font-family: $font-family-base;
   font-size: 1.3rem;
@@ -107,7 +101,8 @@
 
 .fieldError {
   font-size: 0.8rem;
-  color: #b91c1c;
+  color: #fca5a5;
+  overflow-wrap: anywhere;
 }
 
 /* ================= YES / NO ================= */
@@ -192,10 +187,13 @@
 /* ================= MOBILE ================= */
 
 @media (max-width: 768px) {
+  .formBody {
+    padding: 1rem 0.5rem;
+  }
 
   .inputGroup,
   .choiceLine {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
   }
 }
