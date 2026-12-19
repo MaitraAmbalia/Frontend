@@ -37,7 +37,7 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
                 strokeLinejoin="round"
               />
             </svg>
-            <h2>HACKaMINeD 2026 Rulebook</h2>
+            <h2>HACKaMINeD 2.0 — 2027 Rulebook</h2>
           </div>
           <button
             className={styles.closeButton}

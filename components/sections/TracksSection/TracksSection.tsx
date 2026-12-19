@@ -3,6 +3,7 @@ import React, { useRef, useLayoutEffect } from "react";
 import styles from "./TracksSection.module.scss";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
+import { TRACKS_ANNOUNCED } from "@/lib/config/tracks";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -141,27 +142,29 @@ export default function TracksSection() {
                 }
             );
 
-            // Animate cards with stagger
-            cardsRef.current.forEach((card, i) => {
-                if (!card) return;
-                gsap.fromTo(
-                    card,
-                    { opacity: 0, y: 60, scale: 0.95 },
-                    {
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        duration: 0.4,
-                        delay: i * 0.06,
-                        ease: "power2.out",
-                        scrollTrigger: {
-                            trigger: card,
-                            start: "top 90%",
-                            toggleActions: "play none none none",
-                        },
-                    }
-                );
-            });
+            // Animate cards with stagger only when tracks are announced
+            if (TRACKS_ANNOUNCED && tracks.length > 0) {
+                cardsRef.current.forEach((card, i) => {
+                    if (!card) return;
+                    gsap.fromTo(
+                        card,
+                        { opacity: 0, y: 60, scale: 0.95 },
+                        {
+                            opacity: 1,
+                            y: 0,
+                            scale: 1,
+                            duration: 0.4,
+                            delay: i * 0.06,
+                            ease: "power2.out",
+                            scrollTrigger: {
+                                trigger: card,
+                                start: "top 90%",
+                                toggleActions: "play none none none",
+                            },
+                        }
+                    );
+                });
+            }
         }, sectionRef);
 
         return () => ctx.revert();
@@ -174,39 +177,53 @@ export default function TracksSection() {
                 <div ref={headingRef} className={styles.header}>
                     <span className={styles.headerTag}>CHALLENGE DOMAINS</span>
                     <h2 className={styles.title}>Choose Your Challenge</h2>
-                    <p className={styles.subtitle}>
-                        Pick a track that aligns with your interests and build impactful
-                        solutions.
-                    </p>
+                    {TRACKS_ANNOUNCED && (
+                        <p className={styles.subtitle}>
+                            Pick a track that aligns with your interests and build impactful
+                            solutions.
+                        </p>
+                    )}
                 </div>
 
-                {/* Track Cards Grid */}
-                <div className={styles.tracksGrid}>
-                    {tracks.map((track, i) => (
-                        <div
-                            key={track.id}
-                            ref={(el) => { cardsRef.current[i] = el; }}
-                            className={styles.trackCard}
-                        >
-                            {/* Card content */}
-                            <div className={styles.cardInner}>
-                                <div className={styles.cardTop}>
-                                    <span className={styles.cardIcon}>{track.icon}</span>
-                                    <span className={`${styles.cardTag} ${track.accentClass}`}>
-                                        {track.tag}
-                                    </span>
+                {/* Track Cards Grid or TBA Placeholder */}
+                {TRACKS_ANNOUNCED && tracks.length > 0 ? (
+                    <div className={styles.tracksGrid}>
+                        {tracks.map((track, i) => (
+                            <div
+                                key={track.id}
+                                ref={(el) => { cardsRef.current[i] = el; }}
+                                className={styles.trackCard}
+                            >
+                                {/* Card content */}
+                                <div className={styles.cardInner}>
+                                    <div className={styles.cardTop}>
+                                        <span className={styles.cardIcon}>{track.icon}</span>
+                                        <span className={`${styles.cardTag} ${track.accentClass}`}>
+                                            {track.tag}
+                                        </span>
+                                    </div>
+                                    <h3 className={styles.cardTitle}>{track.title}</h3>
+                                    <p className={styles.cardDescription}>{track.description}</p>
                                 </div>
-                                <h3 className={styles.cardTitle}>{track.title}</h3>
-                                <p className={styles.cardDescription}>{track.description}</p>
-                            </div>
 
-                            {/* Number watermark */}
-                            <div className={styles.cardNumber} aria-hidden="true">
-                                {String(i + 1).padStart(2, "0")}
+                                {/* Number watermark */}
+                                <div className={styles.cardNumber} aria-hidden="true">
+                                    {String(i + 1).padStart(2, "0")}
+                                </div>
                             </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className={styles.placeholderCard}>
+                        <h3 className={styles.placeholderTitle}>
+                            TRACKS TO BE ANNOUNCED
+                        </h3>
+                        <p className={styles.placeholderSubtitle}>
+                            Exciting challenges await you at HackAMined 2.0 — 2027. Official
+                            tracks and problem statements will be revealed soon!
+                        </p>
+                    </div>
+                )}
             </div>
         </section>
     );

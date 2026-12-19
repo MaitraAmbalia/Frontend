@@ -9,6 +9,10 @@ import NotificationPopup from "@/components/ui/NotificationPopup/NotificationPop
 
 import SponsorsSection from "@/components/sections/SponsorsSection/SponsorsSection";
 
+const HOMEPAGE_CONFIG = {
+  showImportantNotice: false,
+};
+
 export default function Home() {
   return (
     <>
@@ -20,7 +24,7 @@ export default function Home() {
         <SponsorsSection />
         <FAQSection />
       </HorizontalScroll>
-      <NotificationPopup />
+      {HOMEPAGE_CONFIG.showImportantNotice && <NotificationPopup />}
     </>
   );
 }

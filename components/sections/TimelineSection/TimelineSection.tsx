@@ -5,6 +5,9 @@ import TimelineItem from "@/components/ui/TimelineItem/TimelineItem";
 import styles from "./TimelineSection.module.scss";
 import { TimelineEvent } from "@/types";
 
+// Toggle to true once the official HackAMined 2.0 schedule is confirmed
+const TIMELINE_ANNOUNCED = false;
+
 const timelineEvents: TimelineEvent[] = [
   {
     id: "1",
@@ -58,10 +61,11 @@ export default function TimelineSection() {
   }, []);
 
   useEffect(() => {
-    if (!gridRef.current) return;
+    if (!TIMELINE_ANNOUNCED || !gridRef.current) return;
 
     // Staggered reveal for timeline items
     const items = gridRef.current.querySelectorAll(".timeline-item");
+    if (!items.length) return;
 
     gsap.fromTo(
       items,
@@ -96,35 +100,49 @@ export default function TimelineSection() {
             <span className={styles.titleAccent}>EVENT</span>
             <span className={styles.titleMain}>TIMELINE</span>
           </h2>
-          <a
-            href="https://drive.google.com/file/d/1_9cdlhFK1oiNkJ2q-trCUIFM1J3lpxnI/view?usp=sharing"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.timelineButton}
-          >
-            View Detailed Inauguration Timeline
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {TIMELINE_ANNOUNCED && (
+            <a
+              href="https://drive.google.com/file/d/1_9cdlhFK1oiNkJ2q-trCUIFM1J3lpxnI/view?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.timelineButton}
             >
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </a>
+              View Detailed Inauguration Timeline
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            </a>
+          )}
         </div>
-        <div ref={gridRef} className={styles.timelineGrid}>
-          {timelineEvents.map((event) => (
-            <TimelineItem key={event.id} {...event} />
-          ))}
-        </div>
+        {TIMELINE_ANNOUNCED ? (
+          <div ref={gridRef} className={styles.timelineGrid}>
+            {timelineEvents.map((event) => (
+              <TimelineItem key={event.id} {...event} />
+            ))}
+          </div>
+        ) : (
+          <div className={styles.placeholderCard}>
+            <h3 className={styles.placeholderTitle}>
+              TIMELINE WILL BE ANNOUNCED SOON
+            </h3>
+            <p className={styles.placeholderSubtitle}>
+              The official schedule for HackAMined 2.0 — 2027 will be revealed
+              soon. Stay tuned!
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

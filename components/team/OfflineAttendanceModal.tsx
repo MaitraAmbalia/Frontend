@@ -78,7 +78,7 @@ export default function OfflineAttendanceModal({
             </div>
 
             <div className={styles.choiceSection}>
-                <p className={styles.question}>Will your team attend HACKaMINeD 2026 offline?</p>
+                <p className={styles.question}>Will your team attend HACKaMINeD 2.0 — 2027 offline?</p>
                 
                 <div className={styles.buttonGroup}>
                     <button
@@ -103,7 +103,7 @@ export default function OfflineAttendanceModal({
                 <div className={styles.rulebookOverlay} onClick={() => setShowRulebook(false)}>
                     <div className={styles.rulebookModal} onClick={(e) => e.stopPropagation()}>
                         <div className={styles.rulebookHeader}>
-                            <h3>HACKaMINeD 2026 Rulebook</h3>
+                            <h3>HACKaMINeD 2.0 — 2027 Rulebook</h3>
                             <button 
                                 className={styles.closeRulebook} 
                                 onClick={() => setShowRulebook(false)}
@@ -171,7 +171,7 @@ export default function OfflineAttendanceModal({
                         <h4>Confirm Your Choice</h4>
                         <p>
                             You are confirming that <strong>{teamName}</strong> will{' '}
-                            <strong>{selectedChoice ? 'attend' : 'not attend'}</strong> HACKaMINeD 2026 offline at Nirma University.
+                            <strong>{selectedChoice ? 'attend' : 'not attend'}</strong> HACKaMINeD 2.0 — 2027 offline at Nirma University.
                         </p>
                         <p className={styles.warning}>
                             This decision is on behalf of your entire team.
@@ -196,7 +196,7 @@ export default function OfflineAttendanceModal({
                                             setShowRulebook(true);
                                         }}
                                     >
-                                        HACKaMINeD 2026 Rulebook
+                                        HACKaMINeD 2.0 — 2027 Rulebook
                                     </button>
                                 </span>
                             </label>

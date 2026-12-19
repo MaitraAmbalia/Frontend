@@ -7,6 +7,8 @@ interface NotificationPopupProps {
   items?: string[];
   /** Delay (ms) before the popup slides in. Default: 1200 */
   delay?: number;
+  /** Toggle popup visibility without removing component or triggers. Default: true */
+  enabled?: boolean;
 }
 
 const DEFAULT_ITEMS = [
@@ -18,14 +20,16 @@ const DEFAULT_ITEMS = [
 export default function NotificationPopup({
   items = DEFAULT_ITEMS,
   delay = 1200,
+  enabled = true,
 }: NotificationPopupProps) {
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     const timer = setTimeout(() => setVisible(true), delay);
     return () => clearTimeout(timer);
-  }, [delay]);
+  }, [delay, enabled]);
 
   const handleClose = () => {
     setClosing(true);
@@ -35,7 +39,7 @@ export default function NotificationPopup({
     }, 350);
   };
 
-  if (!visible && !closing) return null;
+  if (!enabled || (!visible && !closing)) return null;
 
   return (
     <div

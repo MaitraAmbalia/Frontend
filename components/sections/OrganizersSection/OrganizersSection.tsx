@@ -28,6 +28,8 @@ interface Organizer {
 interface OrganizerCategory {
   id: string;
   title: string;
+  /** Set to true once confirmed members for the current edition are ready to display. */
+  isAnnounced?: boolean;
   members: Organizer[];
 }
 
@@ -35,17 +37,10 @@ const initialCategories: OrganizerCategory[] = [
   {
     id: "faculty",
     title: "Faculty",
+    isAnnounced: true,
     members: [
       {
         id: 1,
-        name: "Dr. Vishal Parikh",
-        role: "Faculty",
-        image: "/TeamPhotos/Faculties/VP.jpg",
-        bio: "",
-        socials: { linkedin: "https://in.linkedin.com/in/dr-vishal-parikh-phd-0b561b70" },
-      },
-      {
-        id: 2,
         name: "Dr. Rupal Kapdi",
         role: "Faculty",
         image: "/TeamPhotos/Faculties/RK.jpg",
@@ -53,7 +48,7 @@ const initialCategories: OrganizerCategory[] = [
         socials: { linkedin: "https://in.linkedin.com/in/dr-rupal-kapdi-474620256" },
       },
       {
-        id: 3,
+        id: 2,
         name: "Dr. Tejal Upadhyay",
         role: "Faculty",
         image: "/TeamPhotos/Faculties/TU.jpg",
@@ -61,7 +56,7 @@ const initialCategories: OrganizerCategory[] = [
         socials: { linkedin: "https://in.linkedin.com/in/tejal-upadhyay-0a115b20" },
       },
       {
-        id: 4,
+        id: 3,
         name: "Dr. Tarjni Vyas",
         role: "Faculty",
         image: "/TeamPhotos/Faculties/TV.jpg",
@@ -69,7 +64,7 @@ const initialCategories: OrganizerCategory[] = [
         socials: { linkedin: "https://in.linkedin.com/in/tarjni-vyas-12699b28" },
       },
       {
-        id: 5,
+        id: 4,
         name: "Dr. Sapan Mankad",
         role: "Faculty",
         image: "/TeamPhotos/Faculties/SM.jpg",
@@ -77,26 +72,19 @@ const initialCategories: OrganizerCategory[] = [
         socials: { linkedin: "https://in.linkedin.com/in/sapan-h-mankad-4815601a" },
       },
       {
-        id: 6,
-        name: "Dr. Priyank Thakkar",
+        id: 5,
+        name: "Dr. Ashwin Verma",
         role: "Faculty",
-        image: "/TeamPhotos/Faculties/PT.jpg",
+        image: "/TeamPhotos/Faculties/ashwin-verma.jpg",
         bio: "",
-        socials: { linkedin: "https://in.linkedin.com/in/priyank-thakkar-b165561a5" },
-      },
-      {
-        id: 7,
-        name: "Mr. Ajay Patel",
-        role: "Faculty",
-        image: "/TeamPhotos/Faculties/AP.jpg",
-        bio: "",
-        socials: { linkedin: "https://in.linkedin.com/in/ajaykumar-patel-011aa99b" },
+        socials: { linkedin: "https://www.linkedin.com/in/ashwin-verma-8809a180/" },
       },
     ],
   },
   {
     id: "webdev-team",
     title: "WebDev Team",
+    isAnnounced: false,
     members: [
       {
         id: 1,
@@ -138,6 +126,7 @@ const initialCategories: OrganizerCategory[] = [
   {
     id: "sponsorshipteam",
     title: "sponsorship team",
+    isAnnounced: false,
     members: [
       {
         id: 1,
@@ -256,6 +245,7 @@ const initialCategories: OrganizerCategory[] = [
   {
     id: "graphics team",
     title: "graphics team",
+    isAnnounced: false,
     members: [
       {
         id: 1,
@@ -336,6 +326,7 @@ const initialCategories: OrganizerCategory[] = [
   {
     id: "organising-committee",
     title: "Organising Committee",
+    isAnnounced: false,
     members: [
       {
         id: 1,
@@ -650,6 +641,12 @@ const initialCategories: OrganizerCategory[] = [
   },
 ];
 
+const NEUTRAL_AVATAR_PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1e293b"/><circle cx="60" cy="44" r="20" fill="#64748b"/><path d="M24 106c0-19.9 16.1-36 36-36s36 16.1 36 36" fill="#64748b"/></svg>',
+  );
+
 // Fisher-Yates Shuffle Algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
@@ -667,11 +664,14 @@ export default function OrganizersSection() {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Shuffle members within each category on mount
+    // Shuffle members within each announced category on mount
     const shuffledCategories = initialCategories.map((cat) => ({
       ...cat,
       // Only shuffle if there are more than 1 members to maintain layout stability for singletons
-      members: cat.members.length > 1 ? shuffleArray(cat.members) : cat.members,
+      members:
+        cat.isAnnounced && cat.members.length > 1
+          ? shuffleArray(cat.members)
+          : cat.members,
     }));
     setCategories(shuffledCategories);
     setIsMounted(true);
@@ -718,27 +718,29 @@ export default function OrganizersSection() {
           },
         );
 
-        // Animate Cards within the category
-        gsap.fromTo(
-          `${triggerSelector} .${styles.card}`,
-          {
-            y: 50,
-            opacity: 0,
-            scale: 0.9,
-          },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: "back.out(1.5)",
-            scrollTrigger: {
-              trigger: triggerSelector,
-              start: "top 80%",
+        // Animate Cards within announced categories that have members
+        if (category.isAnnounced && category.members.length > 0) {
+          gsap.fromTo(
+            `${triggerSelector} .${styles.card}`,
+            {
+              y: 50,
+              opacity: 0,
+              scale: 0.9,
             },
-          },
-        );
+            {
+              y: 0,
+              opacity: 1,
+              scale: 1,
+              duration: 0.6,
+              stagger: 0.1,
+              ease: "back.out(1.5)",
+              scrollTrigger: {
+                trigger: triggerSelector,
+                start: "top 80%",
+              },
+            },
+          );
+        }
       });
 
       // Background subtle movement
@@ -774,66 +776,80 @@ export default function OrganizersSection() {
 
       <h1 className={styles.title}>Meet the Team</h1>
 
-      {categories.map((category) => (
-        <div
-          key={category.id}
-          id={`category-${category.id}`}
-          className={styles.categorySection}
-        >
-          <h2 className={styles.categoryTitle}>{category.title}</h2>
-          <div className={styles.grid}>
-            {category.members.map((member) => (
-              <div key={member.id} className={styles.card}>
-                <div className={styles.imageWrapper}>
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://ui-avatars.com/api/?name=" +
-                        member.name +
-                        "&background=random";
-                    }}
-                  />
-                </div>
-                <h3 className={styles.name}>{member.name}</h3>
-                <p className={styles.role}>{member.role}</p>
-                {member.bio && <p className={styles.bio}>{member.bio}</p>}
+      {categories.map((category) => {
+        const showMembers = Boolean(
+          category.isAnnounced && category.members.length > 0,
+        );
 
-                <div className={styles.socials}>
-                  {member.socials?.linkedin && (
-                    <a
-                      href={member.socials.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <LinkedInIcon />
-                    </a>
-                  )}
-                  {member.socials?.github && (
-                    <a
-                      href={member.socials.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <GithubIcon />
-                    </a>
-                  )}
-                  {member.socials?.twitter && (
-                    <a
-                      href={member.socials.twitter}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <TwitterIcon />
-                    </a>
-                  )}
-                </div>
+        return (
+          <div
+            key={category.id}
+            id={`category-${category.id}`}
+            className={styles.categorySection}
+          >
+            <h2 className={styles.categoryTitle}>{category.title}</h2>
+            {showMembers ? (
+              <div className={styles.grid}>
+                {category.members.map((member) => (
+                  <div key={member.id} className={styles.card}>
+                    <div className={styles.imageWrapper}>
+                      <img
+                        src={member.image}
+                        alt={member.name}
+                        onError={(e) => {
+                          if (e.currentTarget.dataset.fallbackApplied) return;
+                          e.currentTarget.dataset.fallbackApplied = "true";
+                          e.currentTarget.src = NEUTRAL_AVATAR_PLACEHOLDER;
+                        }}
+                      />
+                    </div>
+                    <h3 className={styles.name}>{member.name}</h3>
+                    <p className={styles.role}>{member.role}</p>
+                    {member.bio && <p className={styles.bio}>{member.bio}</p>}
+
+                    <div className={styles.socials}>
+                      {member.socials?.linkedin && (
+                        <a
+                          href={member.socials.linkedin}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <LinkedInIcon />
+                        </a>
+                      )}
+                      {member.socials?.github && (
+                        <a
+                          href={member.socials.github}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <GithubIcon />
+                        </a>
+                      )}
+                      {member.socials?.twitter && (
+                        <a
+                          href={member.socials.twitter}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <TwitterIcon />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              <div className={styles.placeholderCard}>
+                <h3 className={styles.placeholderTitle}>TO BE ANNOUNCED</h3>
+                <p className={styles.placeholderSubtitle}>
+                  Our HackAMined 2.0 — 2027 team will be revealed soon.
+                </p>
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
