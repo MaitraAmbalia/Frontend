@@ -51,7 +51,7 @@ export default function HorizontalScroll({ children }: HorizontalScrollProps) {
     useLayoutEffect(() => {
         let ctx = gsap.matchMedia();
 
-        ctx.add("(max-width: 767px)", () => {
+        ctx.add("(max-width: 768px)", () => {
             if (!sectionRef.current || !triggerRef.current) return;
 
             const trigger = triggerRef.current;
@@ -198,7 +198,7 @@ export default function HorizontalScroll({ children }: HorizontalScrollProps) {
         });
 
         // Desktop Logic
-        ctx.add("(min-width: 768px)", () => {
+        ctx.add("(min-width: 769px)", () => {
             if (!sectionRef.current || !triggerRef.current) return;
 
             const scrollSection = sectionRef.current;
