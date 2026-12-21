@@ -18,6 +18,7 @@ interface Organizer {
   role: string;
   image: string;
   imagePosition?: string;
+  imageScale?: number;
   bio?: string;
   socials?: {
     linkedin?: string;
@@ -154,6 +155,8 @@ const initialCategories: OrganizerCategory[] = [
         name: "Deepam Raval",
         role: "",
         image: "/TeamPhotos/2027/optimized/deepam-raval.webp",
+        imagePosition: "50% 8%",
+        imageScale: 1.2,
         socials: {
           github: "https://github.com/DeepamRaval",
           linkedin: "https://www.linkedin.com/in/deepam-raval/",
@@ -191,6 +194,8 @@ const initialCategories: OrganizerCategory[] = [
         name: "Khush Pithva",
         role: "",
         image: "/TeamPhotos/2027/optimized/khush-pithva.webp",
+        imagePosition: "50% 20%",
+        imageScale: 2,
         socials: {
           github: "https://github.com/pithva007",
           linkedin: "https://www.linkedin.com/in/khush-pithva-373465323/",
@@ -525,11 +530,11 @@ export default function OrganizersSection() {
                         width={120}
                         height={120}
                         decoding="async"
-                        style={
-                          member.imagePosition
-                            ? { objectPosition: member.imagePosition }
-                            : undefined
-                        }
+                        style={{
+                          objectPosition: member.imagePosition,
+                          scale: member.imageScale,
+                          translate: member.imageScale ? "-9% 4%" : undefined,
+                        }}
                         onError={(e) => {
                           if (e.currentTarget.dataset.fallbackApplied) return;
                           e.currentTarget.dataset.fallbackApplied = "true";
