@@ -8,9 +8,7 @@
   align-items: center;
   justify-content: center;
   background-color: transparent;
-  padding: 2rem $spacing-md; // Significantly reduced from 6rem
-  padding-top: 8rem;
-  padding-bottom: 6rem;
+  padding: clamp(4.5rem, 8vh, 6rem) $spacing-md clamp(1.25rem, 3vh, 2.5rem);
   position: relative;
   z-index: 20;
 
@@ -26,13 +24,13 @@
   max-width: 1200px;
   display: flex;
   flex-direction: column;
-  gap: $spacing-md; // Reduced from spacing-lg
+  gap: clamp(0.65rem, 1.5vh, 1.25rem);
   align-items: center;
 }
 
 .sectionTitle {
   font-family: $font-family-title;
-  font-size: 2.5rem; // Slightly smaller title
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
   line-height: 1;
   margin-bottom: 0;
   text-align: center;
@@ -50,7 +48,7 @@
 .sponsorsGrid {
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm; // Reduced gap from spacing-md between tiers
+  gap: clamp(0.6rem, 1.4vh, 1.15rem);
   width: 100%;
   align-items: center;
 
@@ -114,10 +112,10 @@
 .tierHeading {
   font-family: $font-family-base;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 0.9rem; // Slightly smaller heading
+  font-size: clamp(0.75rem, 1.1vh, 0.9rem);
   text-transform: uppercase;
   letter-spacing: 2px;
-  margin-bottom: $spacing-xs; // Reduced from spacing-sm
+  margin-bottom: clamp(0.25rem, 0.6vh, 0.45rem);
   text-align: center;
   font-weight: 600;
 }
@@ -148,61 +146,61 @@
 // Title Tier
 .titleTier {
   width: 100%;
-  max-width: 500px; // Further restrict max-width
+  max-width: clamp(320px, 34vw, 460px);
   display: flex;
   flex-direction: column;
   align-items: center;
 
+  @media (max-width: $breakpoint-mobile) {
+    max-width: 100%;
+  }
+
   .titleImage {
     width: 100%;
-    height: 120px; // Scaled down height
+    height: clamp(68px, 10.5vh, 108px);
     font-size: 1.2rem;
     font-weight: 600;
 
     @media (max-width: $breakpoint-mobile) {
-      height: 90px;
+      height: 84px;
       font-size: 1rem;
     }
   }
 }
 
-// Premium Tiers (Diamond & Gold)
-.premiumTiers {
-  display: flex;
-  gap: $spacing-md;
+// Diamond Tier (Centered separate row below Grand Prize Sponsor)
+.diamondTier {
   width: 100%;
-  max-width: 800px;
-  justify-content: center;
-
-  @media (max-width: $breakpoint-mobile) {
-    flex-direction: column;
-    gap: $spacing-md;
-  }
-}
-
-.premiumCol {
-  flex: 1;
+  max-width: clamp(260px, 28vw, 380px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
 
-  .diamondImage,
-  .goldImage {
+  @media (max-width: $breakpoint-mobile) {
+    max-width: 340px;
+  }
+}
+
+.diamondCol {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .diamondImage {
     width: 100%;
-    height: 100px; // Scaled down height
+    height: clamp(72px, 10.5vh, 104px);
     font-size: 1rem;
     font-weight: 500;
+
+    @media (max-width: $breakpoint-mobile) {
+      height: 86px;
+    }
   }
 }
 
 .highlightedCol {
-  transform: scale(1.1);
   z-index: 2;
-
-  @media (max-width: $breakpoint-mobile) {
-    transform: scale(1.05);
-  }
 }
 
 .highlightText {
@@ -215,10 +213,10 @@
 
 .highlightBox {
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    0 0 20px rgba(50, 150, 255, 0.3),
-    inset 0 0 20px rgba(255, 255, 255, 0.1);
+    0 0 24px rgba(50, 150, 255, 0.35),
+    inset 0 0 20px rgba(255, 255, 255, 0.12);
 
   &:hover {
     background: rgba(255, 255, 255, 0.15);
@@ -230,12 +228,48 @@
   }
 }
 
+// Gold Tier (Both Gold Sponsors together below Diamond Sponsor)
+.goldTier {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  @media (max-width: $breakpoint-mobile) {
+    max-width: 440px;
+  }
+}
+
+.goldGrid {
+  display: flex;
+  gap: $spacing-md;
+  width: 100%;
+  justify-content: center;
+
+  @media (max-width: $breakpoint-mobile) {
+    gap: $spacing-sm;
+  }
+
+  .goldImage {
+    flex: 1;
+    max-width: 250px;
+    height: clamp(56px, 8.2vh, 84px);
+    font-size: 1rem;
+    font-weight: 500;
+
+    @media (max-width: $breakpoint-mobile) {
+      height: 68px;
+    }
+  }
+}
+
 // Track Tiers
 .trackTiers {
   width: 100vw;
   overflow: hidden;
   position: relative;
-  padding: $spacing-sm 0;
+  padding: 0.25rem 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -260,7 +294,7 @@
     transparent
   );
   display: flex;
-  padding: $spacing-sm 0;
+  padding: 0.25rem 0;
 }
 
 .marqueeContent {
@@ -280,10 +314,15 @@
 }
 
 .trackImage {
-  width: 160px;
-  height: 90px;
+  width: clamp(120px, 13vw, 155px);
+  height: clamp(58px, 8.5vh, 84px);
   flex-shrink: 0;
   font-size: 1rem;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 140px;
+    height: 76px;
+  }
 }
 
 @keyframes marquee {

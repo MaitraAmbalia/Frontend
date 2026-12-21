@@ -61,27 +61,9 @@ export default function SponsorsSection() {
               </a>
             </div>
 
-            {/* Diamond & Gold Tiers */}
-            <div className={styles.premiumTiers}>
-              {GOLD_SPONSORS.slice(0, Math.ceil(GOLD_SPONSORS.length / 2)).map(
-                (sponsor, index) => (
-                  <div key={`gold-left-${index}`} className={styles.premiumCol}>
-                    <h3 className={styles.tierHeading}>Gold Sponsor</h3>
-                    <div
-                      className={`${styles.sponsorImagePlaceholder} ${styles.goldImage}`}
-                    >
-                      <Image
-                        src={sponsor.image}
-                        alt={sponsor.name}
-                        fill
-                        style={{ objectFit: "contain" }}
-                      />
-                    </div>
-                  </div>
-                ),
-              )}
-
-              <div className={`${styles.premiumCol} ${styles.highlightedCol}`}>
+            {/* Diamond Tier */}
+            <div className={styles.diamondTier}>
+              <div className={`${styles.diamondCol} ${styles.highlightedCol}`}>
                 <h3 className={`${styles.tierHeading} ${styles.highlightText}`}>
                   Diamond Sponsor
                 </h3>
@@ -96,24 +78,26 @@ export default function SponsorsSection() {
                   />
                 </div>
               </div>
+            </div>
 
-              {GOLD_SPONSORS.slice(Math.ceil(GOLD_SPONSORS.length / 2)).map(
-                (sponsor, index) => (
-                  <div key={`gold-right-${index}`} className={styles.premiumCol}>
-                    <h3 className={styles.tierHeading}>Gold Sponsor</h3>
-                    <div
-                      className={`${styles.sponsorImagePlaceholder} ${styles.goldImage}`}
-                    >
-                      <Image
-                        src={sponsor.image}
-                        alt={sponsor.name}
-                        fill
-                        style={{ objectFit: "contain" }}
-                      />
-                    </div>
+            {/* Gold Tier */}
+            <div className={styles.goldTier}>
+              <h3 className={styles.tierHeading}>Gold Sponsors</h3>
+              <div className={styles.goldGrid}>
+                {GOLD_SPONSORS.map((sponsor, index) => (
+                  <div
+                    key={`gold-${index}`}
+                    className={`${styles.sponsorImagePlaceholder} ${styles.goldImage}`}
+                  >
+                    <Image
+                      src={sponsor.image}
+                      alt={sponsor.name}
+                      fill
+                      style={{ objectFit: "contain" }}
+                    />
                   </div>
-                ),
-              )}
+                ))}
+              </div>
             </div>
 
             {/* Track Sponsors */}
