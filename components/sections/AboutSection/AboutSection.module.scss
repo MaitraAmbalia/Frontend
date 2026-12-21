@@ -461,3 +461,13 @@
     transform: translateY(0px) rotate(0deg);
   }
 }
+
+// Keep the narrowest tablet cards legible without pushing their text outside the artwork.
+@media (min-width: 769px) and (max-width: $breakpoint-tablet) {
+  .statCard { width: 27vw; }
+  .card1 { left: 16%; top: 36%; }
+  .card2 { left: 17%; bottom: 6%; }
+  .card3 { left: 43%; bottom: 0; }
+  .card4 { right: -2%; top: 34%; }
+  .card5 { right: 0; bottom: 7%; }
+}

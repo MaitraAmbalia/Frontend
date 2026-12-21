@@ -14,53 +14,35 @@ import { RegistrationStatus } from "@/types";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isAuthenticated, checkAuth, login } = useAuthStore();
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isAuthenticated, isLoading, user, checkAuth, login } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
-    setIsCheckingAuth(false);
     if (isAuthenticated) {
-      router.push("/dashboard");
+      router.replace(user?.registrationStatus === RegistrationStatus.PENDING ? "/register" : "/dashboard");
     }
-  }, [isAuthenticated, router, checkAuth]);
+  }, [isAuthenticated, user, router, checkAuth]);
 
   const handleGoogleSuccess = async (credential: string) => {
-    setIsSubmitting(true);
     setError(null);
 
     try {
       const authResponse = await loginWithGoogle(credential);
       login(authResponse.data.token, authResponse.data.user);
-
-      if (
-        authResponse.data.user.registrationStatus ===
-        RegistrationStatus.REGISTERED
-      ) {
-        router.push("/dashboard");
-      } else {
-        router.push("/register");
-      }
     } catch (err) {
       console.error("Login error:", err);
       setError(getErrorMessage(err));
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
-  if (isCheckingAuth) {
+  if (isLoading || isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black text-white">
         Loading...
       </div>
     );
   }
-
-  // Even if authenticated, we might briefly show this before redirect, or if redirect fails.
-  // Ideally we return null if authenticated inside the effect, but here we handle the !isAuthenticated case for content.
 
   return (
     <main className={`${styles.pageContainer} ${styles.centerContent}`}>

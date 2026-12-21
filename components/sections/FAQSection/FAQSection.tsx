@@ -1,10 +1,11 @@
 "use client";
 import React, { useState } from 'react';
+import { CONTACT_EMAIL } from '@/lib/config/contact';
 import styles from './FAQSection.module.scss';
 
 interface FAQItem {
     question: string;
-    answer: string;
+    answer: React.ReactNode;
 }
 
 const faqs: FAQItem[] = [
@@ -26,11 +27,11 @@ const faqs: FAQItem[] = [
     },
     {
         question: "How can I find a team to join?",
-        answer: "Mention it during registration and connect via official community channels."
+        answer: "Find teammates on Discord. Once registered, open Team Dashboard to create a team or accept an invitation under Join Team."
     },
     {
         question: "If you have additional questions…",
-        answer: "You can contact us at hackamined@nirmauni.ac.in or reach out via our official Discord server."
+        answer: <>Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or reach out on our official Discord server.</>
     }
 ];
 
@@ -74,7 +75,7 @@ export default function FAQSection() {
                                     </span>
                                 </span>
                             </button>
-                            <div className={`${styles.answer} ${openIndex === index ? styles.visible : ''}`}>
+                            <div inert={openIndex !== index} className={`${styles.answer} ${openIndex === index ? styles.visible : ''}`}>
                                 <p className={styles.answerText}>{faq.answer}</p>
                             </div>
                         </div>

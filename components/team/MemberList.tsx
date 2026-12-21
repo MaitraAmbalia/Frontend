@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_TEAM_SIZE } from '@/lib/config/team';
 import { useState } from 'react';
 import { User } from '@/types';
 import { removeMember } from '@/lib/api/team';
@@ -50,7 +51,7 @@ export default function MemberList({ members, leaderId, isUserLeader, canEdit, o
             <div className={styles.border}></div>
             <div className={styles.content}>
                 <h3 className={styles.cardHeader}>
-                    Team Members ({members.length}/5)
+                    Team Members ({members.length}/{MAX_TEAM_SIZE})
                 </h3>
 
                 {error && (

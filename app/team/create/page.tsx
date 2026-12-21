@@ -1,5 +1,6 @@
 "use client";
 
+import { useEventStatus } from '@/lib/api/useEventStatus';
 import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/authStore';
@@ -8,22 +9,22 @@ import { validateTeamName } from '@/lib/utils/validation';
 import { getErrorMessage, isDeadlineError } from '@/lib/utils/errors';
 import Starfield from '@/components/ui/Starfield/Starfield';
 import styles from '@/styles/shared-page.module.scss';
-import LoadingSpinner from '@/components/ui/LoadingSpinner/LoadingSpinner';
 
 export default function CreateTeamPage() {
     const router = useRouter();
-    const { isAuthenticated, checkAuth } = useAuthStore();
+    const { status, failed } = useEventStatus();
+    const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
     const [teamName, setTeamName] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        checkAuth();
+        if (isLoading) { checkAuth(); return; }
 
         if (!isAuthenticated) {
             router.push('/');
         }
-    }, [isAuthenticated, router, checkAuth]);
+    }, [isAuthenticated, isLoading, router, checkAuth]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
@@ -56,8 +57,11 @@ export default function CreateTeamPage() {
         }
     };
 
-    if (!isAuthenticated) {
-        return null;
+    if (!isAuthenticated) return null;
+    if (!status?.teamsOpen) {
+        return <main className={styles.pageContainer}>
+            <p role="status">{failed ? 'Team status unavailable. Please refresh.' : status ? 'Team editing is locked.' : 'Checking team status…'}</p>
+        </main>;
     }
 
     return (

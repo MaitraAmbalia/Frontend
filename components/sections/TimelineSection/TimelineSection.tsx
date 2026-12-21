@@ -12,29 +12,29 @@ const timelineEvents: TimelineEvent[] = [
   {
     id: "1",
     number: "01",
-    title: "Registration Opens",
-    date: "February 10, 2026",
+    title: "Registration",
+    date: "Open now",
     description: "Sign up and form your team",
   },
   {
     id: "2",
     number: "02",
     title: "Hacking Begins",
-    date: "March 5, 9:00 AM",
+    date: "To be announced",
     description: "48 hours of pure innovation",
   },
   {
     id: "3",
     number: "03",
     title: "Submissions Close",
-    date: "March 7, 1:00 PM",
+    date: "To be announced",
     description: "Final push and submit your project",
   },
   {
     id: "4",
     number: "04",
     title: "Evaluation Phase",
-    date: "March 8th",
+    date: "To be announced",
     description: "Projects are evaluated by judges",
   },
 ];
@@ -90,7 +90,6 @@ export default function TimelineSection() {
     );
   }, []);
 
-  const text = "HACKATHON X MINED";
 
   return (
     <section className={styles.timelineSection}>

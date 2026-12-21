@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useLayoutEffect, useState, useEffect } from "react";
+import React, { useRef, useLayoutEffect, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./HeroSection.module.scss";
@@ -9,20 +9,15 @@ import { useAuthStore } from "@/lib/stores/authStore";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Registration closed flag - set to false to close registrations
-const REGISTRATION_ENABLED = true;
 
 export default function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, checkAuth } = useAuthStore();
-  const [showLoginBtn, setShowLoginBtn] = useState(false);
+
 
   useEffect(() => {
     checkAuth();
-    if (isAuthenticated) {
-      setShowLoginBtn(true);
-    }
-  }, [isAuthenticated, checkAuth]);
+  }, [checkAuth]);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -73,7 +68,7 @@ export default function HeroSection() {
       </div>
 
       <Link
-        href={showLoginBtn ? "/dashboard" : (REGISTRATION_ENABLED ? "/register" : "/login")}
+        href={isAuthenticated ? "/dashboard" : "/register"}
         className={styles.registerButton}
         onMouseMove={(e) => {
           const btn = e.currentTarget;
@@ -94,10 +89,10 @@ export default function HeroSection() {
         }}
       >
         <Image
-          src={showLoginBtn ? "/register.png" : (REGISTRATION_ENABLED ? "/register.png" : "/register.png")}
+          src="/register.png"
           width={400}
           height={150}
-          alt={showLoginBtn ? "Dashboard" : (REGISTRATION_ENABLED ? "Register" : "Login")}
+          alt={isAuthenticated ? "Dashboard" : "Register"}
           priority
           unoptimized
         />

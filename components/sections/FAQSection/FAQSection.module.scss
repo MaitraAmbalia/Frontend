@@ -192,6 +192,7 @@
 }
 
 .answerText {
+    overflow-wrap: anywhere;
     padding: 0 $spacing-md $spacing-md calc(40px + #{$spacing-md} + #{$spacing-sm});
     /* Align with text */
     border-top: none;
@@ -199,4 +200,11 @@
     @media (max-width: $breakpoint-mobile) {
         padding: 0 $spacing-sm $spacing-sm $spacing-sm;
     }
+}
+
+.answerText a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
 }

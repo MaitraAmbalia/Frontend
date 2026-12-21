@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'hackamined_token';
+const TOKEN_KEY = 'hackamined_2_0_token';
 
 export const getToken = (): string | null => {
     if (typeof window === 'undefined') return null;

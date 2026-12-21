@@ -1,7 +1,8 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/utils/errors";
 import { useState } from "react";
-import { Team, User, isPopulatedUser, getUserId, Invitation } from "@/types";
+import { Team, User, getUserId, Invitation } from "@/types";
 import { removeMember, cancelInvitation } from "@/lib/api/team";
 import styles from "./TeamStatus.module.scss";
 
@@ -9,7 +10,6 @@ interface TeamStatusProps {
   team: Team;
   invitations?: Invitation[];
   isLeader: boolean;
-  userId: string;
   onMemberRemoved?: () => void;
 }
 
@@ -17,7 +17,6 @@ export default function TeamStatus({
   team,
   invitations = [],
   isLeader,
-  userId,
   onMemberRemoved,
 }: TeamStatusProps) {
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -41,10 +40,8 @@ export default function TeamStatus({
       if (onMemberRemoved) {
         onMemberRemoved();
       }
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || err.message || "Failed to remove member",
-      );
+    } catch (err) {
+      setError(getErrorMessage(err));
     } finally {
       setRemovingId(null);
     }
@@ -68,12 +65,8 @@ export default function TeamStatus({
       if (onMemberRemoved) {
         onMemberRemoved();
       }
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Failed to cancel invitation",
-      );
+    } catch (err) {
+      setError(getErrorMessage(err));
     } finally {
       setRemovingId(null);
     }
@@ -83,15 +76,14 @@ export default function TeamStatus({
     <div className={styles.container}>
       {error && <div className={styles.error}>{error}</div>}
 
-      {(members as Array<string | User>)
-        .filter(isPopulatedUser)
+      {(members as User[])
         .map((member) => {
           const leaderId = getUserId(team.leaderId);
           const isMemberLeader = member.id === leaderId;
-          const canRemove = isLeader && !isMemberLeader;
+          const canRemove = isLeader && team.status === 'OPEN' && !isMemberLeader;
 
           return (
-            <div key={member._id || member.id} className={styles.memberCard}>
+            <div key={member.id} className={styles.memberCard}>
               <div className={styles.memberInfo}>
                 <div className={styles.details}>
                   <span className={styles.name}>{member.fullName}</span>

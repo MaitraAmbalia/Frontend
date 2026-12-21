@@ -1,8 +1,5 @@
 @use '@/styles/variables.scss' as *;
 
-/* Define colors manually to avoid SASS deprecation warnings for now/mixins issue */
-$neon-blue: #5865F2;
-$neon-glow: #77a4d4;
 
 .contactSection {
     min-height: 100vh;
@@ -37,7 +34,7 @@ $neon-glow: #77a4d4;
 
 .sectionTitle {
     font-family: $font-family-title;
-    font-size: clamp(3rem, 5vw, 4.5rem);
+    font-size: clamp(1.9rem, 8vw, 4.5rem);
     font-weight: 700;
     text-align: center;
     color: #ffffff;
@@ -47,26 +44,23 @@ $neon-glow: #77a4d4;
         0 0 20px rgba(255, 255, 255, 0.5),
         0 0 30px $primary;
 
-    .titleMain {
-        color: #ffffff;
-    }
 }
 
 .contactContainer {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 4rem);
     width: 100%;
 
     @media (max-width: $breakpoint-mobile) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 2rem;
     }
 }
 
 .formCard {
     background: #0f172a;
-    padding: 3rem;
+    padding: clamp(1.5rem, 3.25vw, 3rem);
     border: 3px solid #334155;
     border-radius: 20px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
@@ -100,6 +94,9 @@ $neon-glow: #77a4d4;
 
     input,
     textarea {
+        width: 100%;
+        min-width: 0;
+        cursor: text;
         background: #1e293b;
         border: 1px solid #334155;
         border-radius: 12px;
@@ -107,7 +104,7 @@ $neon-glow: #77a4d4;
         color: #ffffff;
         font-family: $font-family-base;
         font-size: 1.1rem;
-        transition: all 0.3s ease;
+        transition: background-color 160ms, border-color 160ms, box-shadow 160ms;
 
         @media (max-width: $breakpoint-mobile) {
             padding: 1rem;
@@ -120,12 +117,12 @@ $neon-glow: #77a4d4;
             border-color: #f1f5f9;
             background: #0f172a;
             box-shadow: 0 0 20px rgba(119, 164, 212, 0.25);
-            transform: translateY(-2px);
+
         }
 
         &::placeholder {
-            color: rgba(255, 255, 255, 0.3);
-            font-style: italic;
+            color: #abbcd1;
+            font-style: normal;
         }
     }
 
@@ -136,53 +133,68 @@ $neon-glow: #77a4d4;
 }
 
 .submitBtn {
-    margin-top: 1rem;
-    padding: 1.2rem 2rem;
-    /* Avoiding color functions for stability */
-    background: linear-gradient(135deg, #77a4d4 0%, #4a80b0 100%);
-    color: #ffffff;
-    font-family: $font-family-title;
-    font-weight: 700;
-    font-size: 1.3rem;
+    min-height: 52px;
+    padding: 1rem;
+    background: #9dcaff;
+    color: #0b1a31;
+    font: 700 clamp(0.9rem, 2vw, 1.12rem) $font-family-title;
     border: none;
     border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.3s ease;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background-color 160ms, transform 140ms ease-out;
 
-    @media (max-width: $breakpoint-mobile) {
-        padding: 1rem 1.5rem;
-        font-size: 1.1rem;
-        margin-top: 0.5rem;
+    @media (hover: hover) {
+        &:hover:enabled { background-color: #b8dbff; }
     }
 
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-        transition: 0.5s;
-    }
+    &:active:enabled { transform: scale(0.98); }
+    &:disabled { cursor: wait; opacity: 0.72; }
+}
 
-    &:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 15px 30px rgba(119, 164, 212, 0.4);
-
-        &::before {
-            left: 100%;
-        }
+.contactSection {
+    a { cursor: pointer; overflow-wrap: anywhere; }
+    a:focus-visible, button:focus-visible {
+        outline: 3px solid #ffcc74;
+        outline-offset: 4px;
     }
+    [aria-invalid="true"] { border-color: #fca5a5; }
+    [role="alert"] { color: #fecaca; line-height: 1.45; }
+}
 
-    &:active {
-        transform: translateY(-1px);
+.failure {
+    a { display: block; color: #ffcc74; text-decoration: underline; }
+}
+
+.confirmation {
+    margin: auto;
+    width: min(420px, calc(100% - 32px));
+    padding: clamp(24px, 5vw, 36px);
+    border: 1px solid #486487;
+    border-radius: 20px;
+    background: #101b30;
+    color: white;
+    cursor: auto;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    &::backdrop { background: rgba(3, 8, 23, 0.78); }
+    h2 { margin: 12px 0; font: 700 clamp(1.35rem, 6vw, 1.75rem) $font-family-title; }
+    p { color: #d0def1; line-height: 1.55; font-size: 1.05rem; }
+    strong { color: white; }
+    button { width: 100%; margin-top: 24px; }
+    @media (prefers-reduced-motion: no-preference) {
+        &[open] { animation: arrive 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
     }
+}
+
+@keyframes arrive {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .submitBtn, .submitBtn:active:enabled { transition: none; transform: none; }
 }
 
 .infoCard {
@@ -206,13 +218,13 @@ $neon-glow: #77a4d4;
 .infoItem {
     h3 {
         font-family: $font-family-title;
-        font-size: 1.8rem;
+        font-size: clamp(1.2rem, 2.2vw, 1.8rem);
         color: #ffffff;
         margin-bottom: 0.8rem;
         text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
 
         @media (max-width: $breakpoint-mobile) {
-            font-size: 1.5rem;
+            font-size: clamp(1.1rem, 5vw, 1.5rem);
             margin-bottom: 0.5rem;
         }
     }
@@ -249,20 +261,20 @@ $neon-glow: #77a4d4;
     justify-content: center;
     gap: 1rem;
     padding: 1.2rem 2.5rem;
-    background: #5865F2;
+    background: #4752c4;
     color: #ffffff;
     font-family: $font-family-title;
     font-weight: 700;
     font-size: 1.2rem;
     text-decoration: none;
     border-radius: 12px;
-    transition: all 0.3s ease;
+    transition: background-color 160ms, border-color 160ms, box-shadow 160ms;
     box-shadow: 0 8px 20px rgba(88, 101, 242, 0.3);
     margin-top: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.1);
 
     @media (max-width: $breakpoint-mobile) {
-        padding: 1rem 1.5rem;
+        padding: 1rem 0.65rem;
         font-size: 1.1rem;
         width: 100%;
         margin-top: 1rem;
@@ -280,9 +292,21 @@ $neon-glow: #77a4d4;
     }
 
     &:hover {
-        background: #7289da;
+        background: #3843ae;
         /* Manually lighter blue */
-        transform: translateY(-4px);
+
         box-shadow: 0 15px 35px rgba(88, 101, 242, 0.5);
     }
+}
+
+@media (max-width: 400px) {
+  .infoItem p a {
+    display: block;
+    font-size: clamp(.85rem, 4.4vw, 1rem);
+  }
+
+  .discordBtn {
+    font-size: .9rem;
+    gap: .5rem;
+  }
 }

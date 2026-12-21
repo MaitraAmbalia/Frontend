@@ -1,7 +1,8 @@
 "use client";
 
+import { MAX_TEAM_SIZE } from '@/lib/config/team';
 import { useState } from 'react';
-import { Team, getUserId } from '@/types';
+import { Team } from '@/types';
 import { updateTeam } from '@/lib/api/team';
 import { getErrorMessage } from '@/lib/utils/errors';
 import { validateTeamName } from '@/lib/utils/validation';
@@ -54,7 +55,6 @@ export default function TeamCard({ team, isLeader = false, canEdit = false, onTe
         setEditing(false);
     };
 
-    const leaderId = typeof team.leaderId === 'string' ? team.leaderId : team.leaderId?.id;
 
     return (
         <div className={styles.billboardCard}>
@@ -111,7 +111,7 @@ export default function TeamCard({ team, isLeader = false, canEdit = false, onTe
                 <div className="text-gray-400 text-sm space-y-2 mb-6 border-t border-white/10 pt-4">
                     <p className="flex items-center gap-2">
                         <span className="text-gray-500">Members:</span>
-                        <span className="text-white font-mono">{team.members.length}/5</span>
+                        <span className="text-white font-mono">{team.members.length}/{MAX_TEAM_SIZE}</span>
                     </p>
                     {team.lockDate && (
                         <p className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { TEAM_SIZE_RANGE } from '@/lib/config/team';
 import styles from "./RulebookModal.module.scss";
 
 interface RulebookModalProps {
@@ -107,7 +108,7 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
               <h4>1. Team Composition</h4>
               <ul>
                 <li>
-                  Each team must have <strong>3-5 members</strong>
+                  Each team must have <strong>{TEAM_SIZE_RANGE} members</strong>
                 </li>
                 <li>All team members must be registered on the platform</li>
                 <li>
@@ -302,7 +303,7 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
                   Go to <strong>Dashboard → Team Dashboard</strong>
                 </li>
                 <li>
-                  Click <strong>"Create Team"</strong> and enter your team name
+                  Click <strong>“Create Team”</strong> and enter your team name
                 </li>
                 <li>You will become the Team Leader</li>
               </ul>
@@ -311,7 +312,7 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
               <h4>9. How to Invite Team Members</h4>
               <ul>
                 <li>
-                  As a Team Leader, click <strong>"Invite Member"</strong>
+                  As a Team Leader, click <strong>“Invite Member”</strong>
                 </li>
                 <li>
                   Enter the email address of the person you want to invite
@@ -343,7 +344,7 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
                 <p>
                   <strong>IMPORTANT:</strong> Invitations appear on the website,
                   NOT via email. The invited person must log in and check their{" "}
-                  <strong>"Join Team"</strong> section to see pending
+                  <strong>“Join Team”</strong> section to see pending
                   invitations.
                 </p>
               </div>
@@ -356,8 +357,8 @@ export default function RulebookModal({ isOpen, onClose }: RulebookModalProps) {
                 </li>
                 <li>You will see all pending invitations sent to you</li>
                 <li>
-                  Click <strong>"Accept"</strong> to join a team or{" "}
-                  <strong>"Reject"</strong> to decline
+                  Click <strong>“Accept”</strong> to join a team or{" "}
+                  <strong>“Reject”</strong> to decline
                 </li>
                 <li>
                   Once you accept an invitation, all other pending invitations

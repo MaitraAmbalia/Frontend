@@ -12,8 +12,8 @@ interface NotificationPopupProps {
 }
 
 const DEFAULT_ITEMS = [
-  "DEADLINE EXTENDED: The final registration deadline is 2:00pm 4th March, 2026",
-  "All participants must register on the website by then AND join their respective teams.",
+  "Registration is open for HACKaMINeD 2.0.",
+  "Each participant needs to register before creating or joining a team.",
   "MANDATORY: All participants must join the discord. All further announcements will be made there.",
 ];
 

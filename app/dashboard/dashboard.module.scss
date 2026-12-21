@@ -278,7 +278,7 @@
     font-size: 1.2rem !important;
     color: #f1f5f9 !important;
     font-weight: 700 !important;
-    word-break: break-all !important; // Force break on any character
+    word-break: normal !important;
     overflow-wrap: anywhere !important;
     hyphens: auto !important;
     max-width: 100% !important;

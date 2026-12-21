@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorMessage } from "@/lib/utils/errors";
 import { useState, FormEvent } from 'react';
 import styles from './TeamCreationModal.module.scss';
 import { Team } from '@/types';
@@ -32,8 +33,8 @@ export default function TeamCreationModal({ isOpen, onClose, onSuccess }: Props)
             return;
         }
 
-        if (teamName.length > 50) {
-            setError('Team name must be less than 50 characters');
+        if (teamName.length > 25) {
+            setError('Team name must be at most 25 characters');
             return;
         }
 
@@ -46,8 +47,8 @@ export default function TeamCreationModal({ isOpen, onClose, onSuccess }: Props)
             // Reset form
             setTeamName('');
             setDescription('');
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.message || 'Failed to create team');
+        } catch (err) {
+            setError(getErrorMessage(err));
         } finally {
             setIsSubmitting(false);
         }
@@ -87,12 +88,12 @@ export default function TeamCreationModal({ isOpen, onClose, onSuccess }: Props)
                                 value={teamName}
                                 onChange={(e) => setTeamName(e.target.value)}
                                 placeholder="Enter team name"
-                                maxLength={50}
+                                maxLength={25}
                                 disabled={isSubmitting}
                                 autoFocus
                             />
                             <div className={styles.charCount}>
-                                {teamName.length}/50
+                                {teamName.length}/25
                             </div>
                         </div>
 

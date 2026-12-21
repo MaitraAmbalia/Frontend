@@ -136,8 +136,11 @@ const isValidPhoneNumber = (phone: string): boolean => {
  */
 const isValidUrl = (url: string): boolean => {
     try {
-        new URL(url);
-        return true;
+        const value = url.trim();
+        if (!value) return true;
+        if (value.length > 2048) return false;
+        const parsed = new URL(value);
+        return ['http:', 'https:'].includes(parsed.protocol) && !!parsed.hostname && !parsed.username && !parsed.password;
     } catch {
         return false;
     }

@@ -2,12 +2,11 @@
 
 import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!;
 
 interface GoogleSignInProps {
-    onGoogleSuccess: (credential: string) => void;
+    onGoogleSuccess: (credential: string) => Promise<void>;
 }
 
 export default function GoogleSignIn({ onGoogleSuccess }: GoogleSignInProps) {
@@ -25,7 +24,7 @@ export default function GoogleSignIn({ onGoogleSuccess }: GoogleSignInProps) {
             }
 
             // Pass the credential to parent component
-            onGoogleSuccess(idToken);
+            await onGoogleSuccess(idToken);
         } catch (err) {
             console.error('Google Sign-In Error:', err);
             setError('Failed to process Google Sign-In. Please try again.');

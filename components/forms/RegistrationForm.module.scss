@@ -3,7 +3,7 @@
 .formContainer {
   width: 100%;
   height: auto;
-  padding: 1rem 1rem;
+  padding: 0;
   display: flex;
   flex-direction: column;
   font-family: $font-family-base;
@@ -17,7 +17,7 @@
 }
 
 .title {
-  font-size: 2.6rem;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
   color: #f1f5f9;
 }
 
@@ -41,7 +41,7 @@
 
 .formBody {
   flex: 1;
-  padding: 1.6rem 2rem;
+  padding: 0 0 1rem;
 }
 
 /* ================= DEVICE INPUT ================= */
@@ -56,7 +56,7 @@
 
 .deviceLabel {
   font-size: 1rem;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #cbd5e1;
   text-align: left;
@@ -78,21 +78,46 @@
 .deviceInput {
   width: 100%;
   min-width: 0;
+  min-height: 44px;
+  cursor: text;
   background: transparent;
   border: none;
   border-bottom: 2px dotted rgba(255, 255, 255, 0.25);
-  outline: none;
   font-family: $font-family-base;
-  font-size: 1.3rem;
-  letter-spacing: 0.1em;
+  font-size: 1.1rem;
   color: #f8fafc;
   caret-color: #60a5fa;
+
+  &:focus {
+    outline: none;
+    border-color: #93c5fd;
+    box-shadow: 0 1px #93c5fd;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: #fca5a5;
+  }
+}
+
+.formContainer button {
+  min-height: 44px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
 }
 
 /* ================= ERROR STATE ================= */
 
 .errorLine {
-  color: #b91c1c;
+  color: #fca5a5;
 }
 
 .errorLine .deviceLabel::before {
@@ -162,6 +187,9 @@
   border-radius: 10px;
   font-family: $font-family-base;
   padding: 0.7rem 2rem;
+  border: 0;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 /* ================= PROGRESS ================= */
@@ -189,6 +217,17 @@
 @media (max-width: 768px) {
   .formBody {
     padding: 1rem 0.5rem;
+  }
+
+  .footerZone {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .submitButton {
+    padding: 0.65rem 0.85rem;
+    flex: 1 0 100%;
   }
 
   .inputGroup,
@@ -238,7 +277,7 @@
   background-color: #fef9e7;
   color: #2c3e50;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { MAX_TEAM_SIZE, teamCapacity } from '@/lib/config/team';
+import { useEventStatus } from '@/lib/api/useEventStatus';
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
 import { getUserProfile } from "@/lib/api/user";
 import { getTeam, deleteTeam } from "@/lib/api/team";
-import { User, Team } from "@/types";
+import { User, Team, Invitation } from "@/types";
 
 import TeamStatus from "@/components/dashboard/TeamStatus";
 import TeamCreationModal from "@/components/team/TeamCreationModal";
@@ -20,16 +22,15 @@ import styles from "./dashboard.module.scss";
 
 type DashboardView = "individual" | "team";
 
-// Team operations flag - set to false to lock team management
-const TEAM_OPERATIONS_ENABLED = true;
 
 export default function DashboardPage() {
     const router = useRouter();
-    const { isAuthenticated, checkAuth } = useAuthStore();
+    const { status, failed } = useEventStatus();
+    const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
 
     const [user, setUser] = useState<User | null>(null);
     const [team, setTeam] = useState<Team | null>(null);
-    const [teamInvitations, setTeamInvitations] = useState<any[]>([]);
+    const [teamInvitations, setTeamInvitations] = useState<Invitation[]>([]);
     const [currentView, setCurrentView] = useState<DashboardView>("individual");
     const [teamAction, setTeamAction] = useState<'create' | 'join'>('create');
     const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
@@ -40,14 +41,9 @@ export default function DashboardPage() {
 
     useEffect(() => {
         checkAuth();
-        if (!isAuthenticated) {
-            router.push("/");
-            return;
-        }
-        loadData();
-    }, [isAuthenticated]);
+    }, [checkAuth]);
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         try {
             const profile = await getUserProfile();
             setUser(profile);
@@ -74,7 +70,16 @@ export default function DashboardPage() {
         } catch (error) {
             console.error('Failed to load user data:', error);
         }
-    };
+    }, [router]);
+
+    useEffect(() => {
+        if (isLoading) return;
+        if (!isAuthenticated) {
+            router.push("/");
+            return;
+        }
+        loadData();
+    }, [isAuthenticated, isLoading, router, loadData]);
 
     const handleTeamCreated = (newTeam: Team) => {
         setTeam(newTeam);
@@ -130,7 +135,10 @@ export default function DashboardPage() {
         }
     };
 
-    if (!user) return null;
+    if (!user || user.registrationStatus === 'PENDING') return null;
+    const teamsOpen = status?.teamsOpen === true;
+    const capacity = team && teamCapacity(team, teamInvitations);
+    const canInvite = user.isTeamLeader && teamsOpen && team?.status === 'OPEN' && !!capacity?.available;
 
     return (
         <main className={styles.pageContainer}>
@@ -263,7 +271,7 @@ export default function DashboardPage() {
                                     </h1>
                                     {!team && (
                                         <p className={styles.subtitle}>
-                                            You're not in a team yet
+                                            You’re not in a team yet
                                         </p>
                                     )}
                                 </div>
@@ -294,11 +302,11 @@ export default function DashboardPage() {
                                                     Members
                                                 </span>
                                                 <span className={styles.value}>
-                                                    {team.members.length} / 5
+                                                    {team.members.length} / {MAX_TEAM_SIZE}{!!capacity?.pending && ` · ${capacity.pending} pending`}
                                                 </span>
                                             </div>
 
-                                            {user.isTeamLeader && !isInviting && (team.members.length + (teamInvitations?.length || 0)) < 5 && TEAM_OPERATIONS_ENABLED && (
+                                            {canInvite && !isInviting && (
                                                 <div className={styles.inviteButtonContainer}>
                                                     <button
                                                         onClick={() => setIsInviting(true)}
@@ -309,7 +317,7 @@ export default function DashboardPage() {
                                                 </div>
                                             )}
 
-                                            {user.isTeamLeader && TEAM_OPERATIONS_ENABLED && (
+                                            {user.isTeamLeader && teamsOpen && (
                                                 <div className={styles.inviteButtonContainer}>
                                                     <button
                                                         onClick={handleDeleteTeam}
@@ -328,33 +336,8 @@ export default function DashboardPage() {
                                             )}
                                         </div>
 
-                                        {/* Online-Only Participation Notice */}
-                                        <div style={{
-                                            background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(245, 158, 11, 0.08))',
-                                            border: '1px solid rgba(251, 191, 36, 0.35)',
-                                            borderRadius: '12px',
-                                            padding: '1rem 1.25rem',
-                                            marginBottom: '1rem',
-                                            display: 'flex',
-                                            alignItems: 'flex-start',
-                                            gap: '0.75rem',
-                                        }}>
-                                            <span style={{ fontSize: '1.25rem', lineHeight: 1, flexShrink: 0 }}>📢</span>
-                                            <div>
-                                                <p style={{ color: '#fbbf24', fontWeight: 700, margin: '0 0 0.25rem', fontSize: '0.9rem', letterSpacing: '0.02em' }}>
-                                                    Important Notice — Online Participation Only
-                                                </p>
-                                                <p style={{ color: '#e5e7eb', margin: 0, fontSize: '0.82rem', lineHeight: 1.5 }}>
-                                                    Due to an overwhelming number of registrations, all new participants will be participating
-                                                    <strong style={{ color: '#fde68a' }}> online only</strong>. Offline attendance confirmations are no longer applicable for new registrants.
-                                                    <br /><br />
-                                                    <strong style={{ color: '#fde68a' }}>Note: </strong>This applies to Non-Nirma students only. For Nirma students it is mandatory to attend offline.
-                                                </p>
-                                            </div>
-                                        </div>
-
                                         <div className={styles.teamStatusBox}>
-                                            {isInviting ? (
+                                            {isInviting && canInvite ? (
                                                 <InviteForm
                                                     onInviteSuccess={() => {
                                                         setIsInviting(false);
@@ -366,8 +349,7 @@ export default function DashboardPage() {
                                                 <TeamStatus
                                                     team={team}
                                                     invitations={teamInvitations}
-                                                    userId={user.id}
-                                                    isLeader={user.isTeamLeader}
+                                                    isLeader={user.isTeamLeader && teamsOpen}
                                                     onMemberRemoved={handleMemberRemoved}
                                                 />
                                             )}
@@ -375,7 +357,7 @@ export default function DashboardPage() {
                                     </div>
                                 ) : (
                                     <div className={styles.bodyZone} style={{ alignItems: 'flex-start', paddingTop: '1rem' }}>
-                                        {!TEAM_OPERATIONS_ENABLED ? (
+                                        {!status ? <p role="status">{failed ? "Team status unavailable. Please refresh." : "Checking team status…"}</p> : !teamsOpen ? (
                                             <div className={styles.infoZone} style={{ width: '100%', alignItems: 'center', textAlign: 'center' }}>
                                                 <p style={{ fontSize: '1.1rem', color: '#ef4444', marginBottom: '1rem' }}>
                                                     Team management is currently locked. No new teams can be created or joined at this time.

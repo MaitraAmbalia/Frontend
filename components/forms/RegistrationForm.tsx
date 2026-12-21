@@ -7,9 +7,6 @@ import { validateRegistrationData, validateFields, ValidationErrors } from "@/li
 
 type Step = 1 | 2 | 3 | 4;
 
-// Registration closed flag - set to false to close registrations
-const REGISTRATION_ENABLED = false;
-
 interface Props {
     onSubmit: (data: RegistrationData) => Promise<void>;
     loading: boolean;
@@ -67,6 +64,11 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
 
     const submit = async (e?: FormEvent) => {
         e?.preventDefault();
+        if (loading) return;
+        if (currentStep < 4) {
+            next();
+            return;
+        }
         const errors = validateRegistrationData(formData);
         if (Object.keys(errors).length) {
             setValidationErrors(errors);
@@ -85,20 +87,24 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
             className={`${styles.inputGroup} ${validationErrors[name] ? styles.errorLine : ""
                 }`}
         >
-            <span className={styles.deviceLabel}>
+            <label htmlFor={name} className={styles.deviceLabel}>
                 {label} {required && <span className={styles.required}>*</span>}
-            </span>
+            </label>
 
             <div className={styles.valueWrapper}>
                 <input
+                    id={name}
                     name={name}
+                    aria-required={required}
+                    aria-invalid={!!validationErrors[name]}
+                    aria-describedby={validationErrors[name] ? name + '-error' : undefined}
                     type={type}
                     value={formData[name] || ""}
                     onChange={handleChange}
                     className={styles.deviceInput}
                 />
                 {validationErrors[name] && (
-                    <p className={styles.fieldError}>{validationErrors[name]}</p>
+                    <p id={name + '-error'} role="alert" className={styles.fieldError}>{validationErrors[name]}</p>
                 )}
             </div>
 
@@ -108,26 +114,6 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
 
     return (
         <div className={styles.formContainer}>
-            {!REGISTRATION_ENABLED && (
-                <div style={{
-                    backgroundColor: '#fee2e2',
-                    border: '1px solid #fca5a5',
-                    borderRadius: '0.375rem',
-                    padding: '1rem',
-                    marginBottom: '1.5rem',
-                    textAlign: 'center'
-                }}>
-                    <p style={{
-                        color: '#991b1b',
-                        fontSize: '1rem',
-                        fontWeight: '600',
-                        margin: 0
-                    }}>
-                        Registrations for HackAMined 2.0 — 2027 will open soon. Stay tuned for official announcements!
-                    </p>
-                </div>
-            )}
-
             <div className={styles.headerZone}>
                 <h2 className={styles.title}>
                     {["Personal Information", "Education", "Location", "Social Profiles"][currentStep - 1]}
@@ -135,7 +121,7 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
                 <p className={styles.subtitle}>Step {currentStep} of 4</p>
             </div>
 
-            {error && <div className={styles.errorMessage}>{error}</div>}
+            {error && <div role="alert" className={styles.errorMessage}>{error}</div>}
 
             <form className={styles.formBody} onSubmit={submit}>
                 {currentStep === 1 && (
@@ -161,6 +147,7 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
                                             }
                                         }
                                     }}
+                                    aria-pressed={whatsappSame}
                                     className={`${styles.choice} ${whatsappSame ? styles.active : ""}`}
                                 >
                                     YES
@@ -168,6 +155,7 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setWhatsappSame(false)}
+                                    aria-pressed={!whatsappSame}
                                     className={`${styles.choice} ${!whatsappSame ? styles.active : ""}`}
                                 >
                                     NO
@@ -208,7 +196,7 @@ export default function RegistrationForm({ onSubmit, loading, error }: Props) {
 
             <div className={styles.footerZone}>
                 {currentStep > 1 ? (
-                    <button className={styles.navButton} onClick={prev}>
+                    <button className={styles.navButton} disabled={loading} onClick={prev}>
                         ← Previous
                     </button>
                 ) : (
