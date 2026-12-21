@@ -40,6 +40,31 @@
 
     will-change: transform;
     animation: float 6s ease-in-out infinite;
+
+    // The lettering is printed on the sign. Reuse its texture and title separately.
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url("/HackaMined.png") center / 100% 100% no-repeat;
+        mask-composite: intersect;
+    }
+
+    // Cover both printed lines with the blank strip below them.
+    &::before {
+        background-size: 100% 250%;
+        background-position: center 76%;
+        mask-image: linear-gradient(transparent 35%, black 37% 60%, transparent 63%),
+                    linear-gradient(to right, transparent 8%, black 8.8% 89%, transparent 89.5%);
+    }
+
+    // Center the title on the cream panel.
+    &::after {
+        transform: translateY(7%);
+        mask-image: linear-gradient(transparent 32%, black 34% 47%, transparent 49%),
+                    linear-gradient(to right, transparent 8%, black 8.8% 89%, transparent 89.5%);
+    }
 }
 
 .titleImage {
