@@ -10,11 +10,13 @@ export default function AboutSection() {
       {/* FIRST HALF: Intro */}
       <div className={styles.imageWrapper}>
         <div className={styles.bgImageContainer}>
-          <img
-            src="/about.svg"
-            alt="About HackaMined"
-            className={styles.aboutImage}
-          />
+          <div className={styles.signViewport}>
+            <img
+              src="/about.svg"
+              alt="About HackaMined"
+              className={styles.aboutImage}
+            />
+          </div>
         </div>
         <div className={styles.textBox}>
           {/* <h2>About HackaMined</h2> */}
