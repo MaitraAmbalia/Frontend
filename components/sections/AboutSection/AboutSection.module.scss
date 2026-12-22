@@ -201,7 +201,7 @@
 .highlightsHeader {
   position: absolute;
   top: 10%;
-  left: 56%;
+  left: 60%;
   transform: translateX(-50%);
   width: max-content;
   max-width: 88%;
@@ -248,10 +248,8 @@
 
 .centralScreen {
   position: absolute;
-  left: 60%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(250px, 40vw, 550px);
+  translate: -50% -50%;
+  width: min(40vw, 60vh, 550px);
   aspect-ratio: 16 / 9;
   display: flex;
   justify-content: center;
@@ -259,13 +257,7 @@
   z-index: 10;
 
   @media (max-width: $breakpoint-mobile) {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: rotate(-10deg); // Dynamic angle
-    width: 95%;
-    margin: 1.5rem 0; // Reduced margin from 3rem
-    z-index: 5;
+    display: none;
   }
 
   .screenBg {
@@ -275,47 +267,18 @@
     position: absolute;
     top: 0;
     left: 0;
-
-    @media (max-width: $breakpoint-mobile) {
-      position: relative;
-      height: auto;
-    }
   }
 
-  .screenContent {
-    z-index: 2;
-    width: 63%;
-    height: 58%;
-    border-radius: 6px;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: 2%;
-
-    @media (max-width: $breakpoint-mobile) {
-      position: absolute; // Re-absolute because screenBg is relative now
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 62%;
-      height: 57%;
-      margin-top: 1%;
-    }
-
-    img,
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+  .screenLogo {
+    z-index: 1;
+    width: 18%;
+    height: auto;
   }
 }
 
 .statCard {
   position: absolute;
-  // Default fallback if not overridden
-  width: clamp(140px, 16vw, 240px);
+  width: min(27vw, 42vh, 400px);
   aspect-ratio: 4 / 3;
   display: flex;
   flex-direction: column;
@@ -397,54 +360,40 @@
   }
 }
 
-// Positioning & Custom Sizes
-.card1 {
-  // Top Left - UPDATED BY USER
-  top: 42%;
-  left: 21%;
-  width: clamp(120px, 21vw, 360px);
-  aspect-ratio: 4/3;
-  animation-delay: 0s;
-  rotate: 6deg;
+// Keep the six cream panels on a circle and float the whole group together.
+@media (min-width: 769px) {
+  .centralScreen,
+  .statCard {
+    --radius: min(28vh, 21vw);
+    left: calc(60% + var(--x, 0px));
+    top: calc(57.5% + var(--y, 0px));
+    animation: drift 6s ease-in-out infinite;
+  }
+
+  .statCard {
+    --x: calc(var(--radius) * cos(var(--angle)));
+    --y: calc(var(--radius) * sin(var(--angle)));
+    // The visible banner is offset within the transparent SVG.
+    translate: -49% -45%;
+    transform-origin: 49% 45%;
+    z-index: 6;
+  }
+
+  .tracks { --angle: -90deg; rotate: -3deg; }
+  .hours { --angle: -150deg; rotate: 6deg; }
+  .states { --angle: -30deg; rotate: -10deg; }
+  .universities { --angle: 150deg; rotate: -8deg; }
+  .hackers { --angle: 90deg; }
+  .prizePool { --angle: 30deg; rotate: 6deg; }
 }
 
-.card2 {
-  // Bottom Left
-  bottom: 5%;
-  left: 23%;
-  width: clamp(220px, 22vw, 360px);
-  aspect-ratio: 4/3;
-  animation-delay: 1.5s;
-  rotate: -8deg;
+@media (max-width: $breakpoint-mobile) {
+  .statCard:nth-child(3n + 1) { animation-delay: 1.5s; }
+  .statCard:nth-child(3n + 2) { animation-delay: 0.5s; }
 }
 
-.card3 {
-  // Center Bottom
-  bottom: -7%;
-  left: 43%;
-  width: clamp(160px, 26vw, 460px);
-  aspect-ratio: 4/3;
-  animation-delay: 0.5s;
-}
-
-.card4 {
-  // Top Right
-  top: 38%;
-  right: 0%;
-  width: clamp(110px, 18vw, 380px);
-  aspect-ratio: 4/3;
-  animation-delay: 2s;
-  rotate: -10deg;
-}
-
-.card5 {
-  // Bottom Right
-  bottom: 12%;
-  right: 2%;
-  width: clamp(150px, 20vw, 350px);
-  aspect-ratio: 4/3;
-  animation-delay: 1s;
-  rotate: 6deg;
+@keyframes drift {
+  50% { margin-top: -12px; }
 }
 
 @keyframes float {
@@ -459,14 +408,4 @@
   100% {
     transform: translateY(0px) rotate(0deg);
   }
-}
-
-// Keep the narrowest tablet cards legible without pushing their text outside the artwork.
-@media (min-width: 769px) and (max-width: $breakpoint-tablet) {
-  .statCard { width: 27vw; }
-  .card1 { left: 16%; top: 36%; }
-  .card2 { left: 17%; bottom: 6%; }
-  .card3 { left: 43%; bottom: 0; }
-  .card4 { right: -2%; top: 34%; }
-  .card5 { right: 0; bottom: 7%; }
 }
