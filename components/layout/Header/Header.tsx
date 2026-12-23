@@ -31,8 +31,6 @@ export default function Header() {
     return () => window.removeEventListener("storage", handleStorage);
   }, [checkAuth]);
 
-  if (pathname === "/2027Panel") return null;
-
   // Build nav items dynamically based on auth status
   const navItems = [
     ...baseNavItems,
