@@ -18,11 +18,11 @@ const brunoAce = Bruno_Ace({
 });
 
 export const metadata: Metadata = {
-  title: "HACKAMINED 2.0 — 2027 - The Ultimate Hackathon",
+  title: "HACKaMINeD 2.0 2027 | The Ultimate Hackathon",
   description:
     "Join HackAMined 2.0 — 2027, the ultimate 48-hour hackathon experience. Build, innovate, and win prizes.",
   openGraph: {
-    title: "HACKAMINED 2.0 — 2027 - The Ultimate Hackathon",
+    title: "HACKaMINeD 2.0 2027 | The Ultimate Hackathon",
     description:
       "Join HackAMined 2.0 — 2027, the ultimate 48-hour hackathon experience. Build, innovate, and win prizes.",
   },

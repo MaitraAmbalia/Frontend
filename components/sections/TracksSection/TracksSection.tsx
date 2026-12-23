@@ -219,7 +219,7 @@ export default function TracksSection() {
                             TRACKS TO BE ANNOUNCED
                         </h3>
                         <p className={styles.placeholderSubtitle}>
-                            Exciting challenges await you at HackAMined 2.0 — 2027. Official
+                            Exciting challenges await you at HACKaMINeD 2.0 — 2027. Official
                             tracks and problem statements will be revealed soon!
                         </p>
                     </div>

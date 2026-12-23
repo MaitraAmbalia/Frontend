@@ -2,7 +2,7 @@ import OrganizersSection from "@/components/sections/OrganizersSection/Organizer
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Organizing Team | Hackamined 2.0 — 2027',
+    title: 'Organizing Team | HACKaMINeD 2.0 2027',
     description: 'Meet the team behind Hackamined 2.0 — 2027.',
 };
 

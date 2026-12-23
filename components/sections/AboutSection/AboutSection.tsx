@@ -44,7 +44,7 @@ export default function AboutSection() {
         {/* Historical Edition Highlights Heading */}
         <div className={styles.highlightsHeader}>
           <h3 className={styles.highlightsTitle}>
-            HACKAMINED 1.0 — 2026 HIGHLIGHTS
+            HACKaMINeD 1.0 — 2026 HIGHLIGHTS
           </h3>
         </div>
 
