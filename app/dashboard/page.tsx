@@ -293,6 +293,12 @@ export default function DashboardPage() {
                                         Rulebook 📖
                                     </button>
                                     <button
+                                        className={styles.submissionButton}
+                                        onClick={() => router.push("/dashboard/submission")}
+                                    >
+                                        Project Submission →
+                                    </button>
+                                    <button
                                         className={styles.guideButton}
                                         onClick={() => setShowTeamGuide(true)}
                                     >
