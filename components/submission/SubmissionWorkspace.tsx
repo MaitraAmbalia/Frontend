@@ -164,11 +164,21 @@ function Receipt({ view, onEdit, actionDisabled }: { view: SubmissionView; onEdi
   );
 }
 
-export default function SubmissionWorkspace({ initialView, scope, sessionToken }: { initialView: SubmissionView; scope: string | null; sessionToken: string }) {
+export default function SubmissionWorkspace({ initialView, scope, sessionToken, onTeamChanged }: {
+  initialView: SubmissionView;
+  scope: string | null;
+  sessionToken: string;
+  onTeamChanged: () => void;
+}) {
+  const originalTeamCode = initialView.team?.teamCode ?? null;
+  const originalHasTeam = !!initialView.team;
   const [view, setView] = useState(initialView);
   const [viewFresh, setViewFresh] = useState(true);
   const [restored] = useState(() => scope ? readDraft(scope) : {});
-  const [trackId, setTrackId] = useState("");
+  const [trackId, setTrackId] = useState(() =>
+    !initialView.submission && initialView.tracks.some(track => track.id === restored.selectedTrackId)
+      ? restored.selectedTrackId || "" : ""
+  );
   const [search, setSearch] = useState("");
   const [links, setLinks] = useState<ProjectLinks>(() => restored.links || initialView.submission?.links || emptyLinks);
   const [errors, setErrors] = useState<LinkErrors>({});
@@ -188,14 +198,22 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, operation: pending });
-  }, [scope, links, pending, dirty, expectedRevision]);
+    if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, selectedTrackId: trackId || undefined, operation: pending });
+  }, [scope, links, pending, dirty, expectedRevision, trackId]);
 
   const refresh = useCallback(async () => {
     try {
       if (!ensureCurrentSession(sessionToken)) throw new Error("Session changed");
       const updated = await getSubmissionView(sessionToken);
       if (!ensureCurrentSession(sessionToken)) throw new Error("Session changed");
+      if ((updated.team?.teamCode ?? null) !== originalTeamCode || !!updated.team !== originalHasTeam) {
+        // Never replace the identity of a mounted workspace. Its draft and confirmation belong to the original team.
+        setReview(null);
+        dialogRef.current?.close();
+        setViewFresh(false);
+        onTeamChanged();
+        throw new Error("Your team changed. Loading the new team.");
+      }
       setView(updated);
       setViewFresh(true);
       return updated;
@@ -203,7 +221,7 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
       setViewFresh(false);
       throw err;
     }
-  }, [sessionToken]);
+  }, [sessionToken, originalTeamCode, originalHasTeam, onTeamChanged]);
 
   const refreshStatus = useCallback(async () => {
     if (lock.current) return;
@@ -248,16 +266,38 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
     else dialogRef.current?.close();
   }, [review]);
 
-  const runOperation = async (operation: PendingOperation) => {
+  const runOperation = async (operation: PendingOperation, recovering = false) => {
     if (lock.current || (retryUntil !== null && Date.now() < retryUntil)) return;
-    if (!ensureCurrentSession(sessionToken)) return;
+    if (!ensureCurrentSession(sessionToken) || operation.body.teamCode !== originalTeamCode) return;
     lock.current = true;
     setBusy(true);
     setReview(null);
     setError("");
-    setPending(operation);
-    if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, operation });
+    let sent = false;
     try {
+      const latest = await refresh();
+      if (!recovering) {
+        if (operation.stage === "track") {
+          const { trackId } = operation.body;
+          if (!latest.canSelect || !latest.tracks.some(track => track.id === trackId)) {
+            setError("Track selection changed. Review the current availability and try again.");
+            return;
+          }
+        } else if (!latest.canSubmit || latest.submission?.receipt.revision !== operation.body.expectedRevision) {
+          if (latest.submission?.receipt.revision !== operation.body.expectedRevision) setStale(true);
+          setError("The submission state changed. Review the latest details before confirming.");
+          return;
+        }
+      }
+      if (!ensureCurrentSession(sessionToken)) return;
+      setPending(operation);
+      if (scope) saveDraft(scope, {
+        links: dirty ? links : undefined,
+        expectedRevision: dirty ? expectedRevision ?? undefined : undefined,
+        selectedTrackId: trackId || undefined,
+        operation,
+      });
+      sent = true;
       const result = operation.stage === "track"
         ? await confirmTrack(operation.body, operation.key, sessionToken)
         : await submitProject(operation.body, operation.key, sessionToken);
@@ -275,6 +315,7 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
       setViewFresh(false);
       setPending(undefined);
       setDirty(false);
+      setTrackId("");
       setEditing(false);
       setStale(false);
       if (scope) saveDraft(scope, {});
@@ -287,6 +328,10 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
       }
     } catch (err) {
       if (!ensureCurrentSession(sessionToken)) return;
+      if (!sent) {
+        setError("Could not verify the current team and submission state. Refresh and try again.");
+        return;
+      }
       const failure = getFailure(err);
       if (failure.status === 429) {
         const header = (err as AxiosError).response?.headers["retry-after"];
@@ -312,13 +357,13 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
   };
 
   const confirm = () => {
-    if (busy || pending || !viewFresh || !view.team?.teamCode || !ensureCurrentSession(sessionToken)) return;
+    if (busy || pending || !viewFresh || !originalTeamCode || view.team?.teamCode !== originalTeamCode || !ensureCurrentSession(sessionToken)) return;
     if (review === "track" && view.canSelect && trackId && view.tracks.some(track => track.id === trackId)) {
-      void runOperation({ stage: "track", key: crypto.randomUUID(), body: { teamCode: view.team.teamCode, trackId } });
+      void runOperation({ stage: "track", key: crypto.randomUUID(), body: { teamCode: originalTeamCode, trackId } });
     } else if (review === "final" && view.canSubmit && expectedRevision !== null && !stale &&
       view.submission?.receipt.revision === expectedRevision) {
       void runOperation({ stage: "final", key: crypto.randomUUID(), body: {
-        teamCode: view.team.teamCode, expectedRevision, ...normalizeLinks(links),
+        teamCode: originalTeamCode, expectedRevision, ...normalizeLinks(links),
       } });
     }
   };
@@ -364,7 +409,7 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken }
             <div className={styles.recovery} role="status">
               <h3>Recover your last request</h3>
               <p>Keep the original request to avoid duplicating an accepted operation.</p>
-              <button className={styles.secondary} disabled={busy || retryUntil !== null} onClick={() => runOperation(pending)}>{retryUntil !== null ? "Waiting for retry limit…" : "Retry same request"}</button>
+              <button className={styles.secondary} disabled={busy || retryUntil !== null} onClick={() => runOperation(pending, true)}>{retryUntil !== null ? "Waiting for retry limit…" : "Retry same request"}</button>
             </div>
           )}
           {!view.submission ? (

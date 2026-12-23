@@ -110,6 +110,7 @@ test('a lost response is recovered after reload with the identical key and body'
     await expect(page.getByRole('button', { name: 'Retry same request' })).toBeVisible();
     await page.reload();
     await page.getByRole('button', { name: 'Retry same request' }).click();
+    await expect(page.getByRole('button', { name: 'Retry same request' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Project accepted' })).toBeVisible();
     expect(requests).toHaveLength(2);
     expect(requests[0]).toEqual(requests[1]);
