@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AxiosError } from "axios";
 import { confirmTrack, getSubmissionView, submitProject } from "@/lib/api/submissions";
-import { ensureCurrentSession, getToken } from "@/lib/auth/token";
+import { ensureCurrentSession } from "@/lib/auth/token";
 import { readDraft, saveDraft, type PendingOperation } from "@/lib/submissions/operation";
 import { emptyLinks, linkFields, normalizeLinks, validateLink, validateLinks, type LinkErrors } from "@/lib/submissions/validation";
 import type { ProjectLinks, SubmissionReceipt, SubmissionView } from "@/types/submission";
@@ -118,7 +118,17 @@ function PanelHeading({ title, description }: { title: string; description?: str
   return <header className={styles.panelHeading}><h2>{title}</h2>{description && <p>{description}</p>}</header>;
 }
 
-function Receipt({ view, onEdit }: { view: SubmissionView; onEdit: () => void }) {
+function ProjectLinkDisplay({ value, valid }: { value: string; valid: boolean }) {
+  const long = value.length > 120;
+  return <>
+    <a href={valid ? value : undefined} target="_blank" rel="noopener noreferrer" title={value}>
+      {long ? value.slice(0, 100) + "…" : value} ↗
+    </a>
+    {long && <details className={styles.longLinkDetails}><summary>Show full URL</summary><p>{value}</p></details>}
+  </>;
+}
+
+function Receipt({ view, onEdit, actionDisabled }: { view: SubmissionView; onEdit: () => void; actionDisabled: boolean }) {
   const submission = view.submission!;
   const { receipt, links, exportState } = submission;
   const accepted = receipt.status === "SUBMITTED";
@@ -142,20 +152,21 @@ function Receipt({ view, onEdit }: { view: SubmissionView; onEdit: () => void })
         <h3>Accepted project links</h3>
         {linkFields.map(field => (
           <div key={field.key}><span>{field.label}</span>
-            <a href={validateLink(field.key, links[field.key]) ? undefined : links[field.key]} target="_blank" rel="noopener noreferrer">{links[field.key]} ↗</a>
+            <ProjectLinkDisplay value={links[field.key]} valid={!validateLink(field.key, links[field.key])} />
           </div>
         ))}
       </div>}
       <div className={styles.actions}>
-        {view.canSubmit && <button className={styles.primary} onClick={onEdit}>{accepted ? "Edit submission" : "Continue to project links"} <span aria-hidden="true">→</span></button>}
+        {view.canSubmit && <button className={styles.primary} onClick={onEdit} disabled={actionDisabled}>{accepted ? "Edit submission" : "Continue to project links"} <span aria-hidden="true">→</span></button>}
         {!view.canSubmit && <p className={styles.muted}>{phaseNotice(view)}</p>}
       </div>
     </>
   );
 }
 
-export default function SubmissionWorkspace({ initialView, scope }: { initialView: SubmissionView; scope: string | null }) {
+export default function SubmissionWorkspace({ initialView, scope, sessionToken }: { initialView: SubmissionView; scope: string | null; sessionToken: string }) {
   const [view, setView] = useState(initialView);
+  const [viewFresh, setViewFresh] = useState(true);
   const [restored] = useState(() => scope ? readDraft(scope) : {});
   const [trackId, setTrackId] = useState("");
   const [search, setSearch] = useState("");
@@ -181,12 +192,18 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
   }, [scope, links, pending, dirty, expectedRevision]);
 
   const refresh = useCallback(async () => {
-    const sessionToken = getToken();
-    const updated = await getSubmissionView();
-    if (!ensureCurrentSession(sessionToken)) throw new Error("Session changed");
-    setView(updated);
-    return updated;
-  }, []);
+    try {
+      if (!ensureCurrentSession(sessionToken)) throw new Error("Session changed");
+      const updated = await getSubmissionView(sessionToken);
+      if (!ensureCurrentSession(sessionToken)) throw new Error("Session changed");
+      setView(updated);
+      setViewFresh(true);
+      return updated;
+    } catch (err) {
+      setViewFresh(false);
+      throw err;
+    }
+  }, [sessionToken]);
 
   const refreshStatus = useCallback(async () => {
     if (lock.current) return;
@@ -233,8 +250,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
 
   const runOperation = async (operation: PendingOperation) => {
     if (lock.current || (retryUntil !== null && Date.now() < retryUntil)) return;
-    const sessionToken = getToken();
-    if (!sessionToken) return;
+    if (!ensureCurrentSession(sessionToken)) return;
     lock.current = true;
     setBusy(true);
     setReview(null);
@@ -243,8 +259,8 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
     if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, operation });
     try {
       const result = operation.stage === "track"
-        ? await confirmTrack(operation.body, operation.key)
-        : await submitProject(operation.body, operation.key);
+        ? await confirmTrack(operation.body, operation.key, sessionToken)
+        : await submitProject(operation.body, operation.key, sessionToken);
       if (!ensureCurrentSession(sessionToken)) return;
       const resultLinks = operation.stage === "final" ? normalizeLinks(operation.body) : null;
       setView(previous => {
@@ -256,6 +272,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
           submission: { receipt: result.receipt, links: resultLinks, exportState: result.exportState || "pending" },
         };
       });
+      setViewFresh(false);
       setPending(undefined);
       setDirty(false);
       setEditing(false);
@@ -295,7 +312,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
   };
 
   const confirm = () => {
-    if (busy || pending || !view.team?.teamCode) return;
+    if (busy || pending || !viewFresh || !view.team?.teamCode || !ensureCurrentSession(sessionToken)) return;
     if (review === "track" && view.canSelect && trackId && view.tracks.some(track => track.id === trackId)) {
       void runOperation({ stage: "track", key: crypto.randomUUID(), body: { teamCode: view.team.teamCode, trackId } });
     } else if (review === "final" && view.canSubmit && expectedRevision !== null && !stale &&
@@ -307,7 +324,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
   };
 
   const startEdit = async () => {
-    if (lock.current || pending) return;
+    if (lock.current || pending || !viewFresh || !ensureCurrentSession(sessionToken)) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -342,7 +359,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
       <div className={styles.layout}>
         <TeamSummary view={view} refresh={refreshStatus} busy={busy} />
         <section className={styles.panel} aria-busy={busy}>
-          {error && <div role="alert" className={styles.alert}>{error}</div>}
+          {error && <div role="alert" className={styles.alert}>{error}{!viewFresh && " Refresh status before starting a new submission."}</div>}
           {pending && (
             <div className={styles.recovery} role="status">
               <h3>Recover your last request</h3>
@@ -356,7 +373,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
               {view.canSelect ? (
                 <>
                   {view.tracks.length > 6 && <label className={styles.searchLabel}>Find a track<input className={styles.input} type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tracks" /></label>}
-                  <fieldset className={styles.tracks} disabled={busy || !!pending}>
+                  <fieldset className={`${styles.tracks} ${view.tracks.length > 6 ? styles.scrollTracks : ""}`} disabled={busy || !!pending}>
                     <legend className={styles.srOnly}>Available tracks</legend>
                     {visibleTracks.map(track => (
                       <label key={track.id} className={trackId === track.id ? styles.trackSelected : styles.track}>
@@ -367,7 +384,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
                     ))}
                     {visibleTracks.length === 0 && <p className={styles.muted}>No matching tracks.</p>}
                   </fieldset>
-                  <div className={styles.actions}><button className={styles.primary} disabled={!selectedTrack || busy || !!pending} onClick={() => setReview("track")}>Review selection <span aria-hidden="true">→</span></button></div>
+                  <div className={styles.actions}><button className={styles.primary} disabled={!selectedTrack || !viewFresh || busy || !!pending} onClick={() => setReview("track")}>Review selection <span aria-hidden="true">→</span></button></div>
                 </>
               ) : (
                 <div className={styles.notice}><h3>Track selection unavailable</h3><p>{phaseNotice(view)}</p>
@@ -385,7 +402,7 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
               </div>}
               <form onSubmit={e => {
                 e.preventDefault();
-                if (busy || pending || stale || revisionChanged || !view.canSubmit) return;
+                if (busy || pending || stale || revisionChanged || !view.canSubmit || !viewFresh) return;
                 const cleaned = normalizeLinks(links);
                 const validation = validateLinks(cleaned);
                 setLinks(cleaned);
@@ -416,11 +433,11 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
                 <div className={styles.tip}><span aria-hidden="true">↗</span><p>Open each link in a signed-out browser to make sure the judges can access it.</p></div>
                 <div className={styles.actions}>
                   {editing && <button className={styles.textButton} type="button" onClick={() => { setEditing(false); setDirty(false); setLinks(view.submission?.links || emptyLinks); }}>Cancel edit</button>}
-                  <button className={styles.primary} type="submit" disabled={busy || !!pending || stale || revisionChanged}>Review submission <span aria-hidden="true">→</span></button>
+                  <button className={styles.primary} type="submit" disabled={busy || !!pending || stale || revisionChanged || !viewFresh}>Review submission <span aria-hidden="true">→</span></button>
                 </div>
               </form>
             </>
-          ) : <Receipt view={view} onEdit={startEdit} />}
+          ) : <Receipt view={view} onEdit={startEdit} actionDisabled={busy || !!pending || !viewFresh} />}
         </section>
       </div>
       <dialog ref={dialogRef} className={styles.dialog} onCancel={() => setReview(null)}>
@@ -431,11 +448,12 @@ export default function SubmissionWorkspace({ initialView, scope }: { initialVie
           ) : (
             <><p>Check the four links before confirming. You can edit them while submissions remain open.</p>
               <div className={styles.reviewContext}>{view.team?.name} · {view.tracks.find(track => track.id === view.submission?.receipt.trackId)?.name || view.submission?.receipt.trackId}</div>
-              <div className={styles.reviewLinks}>{linkFields.map(field => <div key={field.key}><span>{field.label}</span><a href={links[field.key]} target="_blank" rel="noopener noreferrer">{links[field.key]} ↗</a></div>)}</div></>
+              <div className={styles.reviewLinks}>{linkFields.map(field => <div key={field.key}><span>{field.label}</span><ProjectLinkDisplay value={links[field.key]} valid={!validateLink(field.key, links[field.key])} /></div>)}</div></>
           )}
+          {!viewFresh && <p role="alert" className={styles.alert}>Submission status must be refreshed before confirming. Close this dialog and refresh status.</p>}
           <div className={styles.dialogActions}>
             <button type="button" className={styles.secondary} onClick={() => setReview(null)}>{review === "track" ? "Go back" : "Edit links"}</button>
-            <button type="button" className={styles.primary} disabled={busy || (review === "track" ? !view.canSelect || !selectedTrack : !view.canSubmit || stale || revisionChanged)} onClick={confirm}>{review === "track" ? "Confirm track" : accepted ? "Save correction" : "Submit project"}</button>
+            <button type="button" className={styles.primary} disabled={busy || !viewFresh || (review === "track" ? !view.canSelect || !selectedTrack : !view.canSubmit || stale || revisionChanged)} onClick={confirm}>{review === "track" ? "Confirm track" : accepted ? "Save correction" : "Submit project"}</button>
           </div>
         </div>
       </dialog>

@@ -5,21 +5,23 @@ import type {
 
 type Success<T> = { status: "success"; data: T };
 
-export async function getSubmissionView(signal?: AbortSignal) {
-  const response = await apiClient.get<Success<SubmissionView>>("/submissions/me", { signal });
+export async function getSubmissionView(sessionToken: string, signal?: AbortSignal) {
+  const response = await apiClient.get<Success<SubmissionView>>("/submissions/me", {
+    signal, headers: { Authorization: `Bearer ${sessionToken}` },
+  });
   return response.data.data;
 }
 
-export async function confirmTrack(body: TrackSelectionBody, key: string) {
+export async function confirmTrack(body: TrackSelectionBody, key: string, sessionToken: string) {
   const response = await apiClient.put<Success<SubmissionWriteResult>>(
-    "/submissions/me/track", body, { headers: { "Idempotency-Key": key } }
+    "/submissions/me/track", body, { headers: { "Idempotency-Key": key, Authorization: `Bearer ${sessionToken}` } }
   );
   return response.data.data;
 }
 
-export async function submitProject(body: FinalSubmissionBody, key: string) {
+export async function submitProject(body: FinalSubmissionBody, key: string, sessionToken: string) {
   const response = await apiClient.put<Success<SubmissionWriteResult>>(
-    "/submissions/me/final", body, { headers: { "Idempotency-Key": key } }
+    "/submissions/me/final", body, { headers: { "Idempotency-Key": key, Authorization: `Bearer ${sessionToken}` } }
   );
   return response.data.data;
 }

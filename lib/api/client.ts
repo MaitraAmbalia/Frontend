@@ -23,7 +23,15 @@ const apiClient: AxiosInstance = axios.create(clientOptions);
 apiClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
         const token = getToken();
-        if (token && config.headers) {
+        const boundAuthorization = config.headers.get('Authorization');
+        if (typeof boundAuthorization === 'string' && boundAuthorization.startsWith('Bearer ')) {
+            if (!ensureCurrentSession(boundAuthorization.slice(7))) {
+                return Promise.reject(new axios.CanceledError('Session changed before request'));
+            }
+            // An explicit session-bound request must never be reassigned to a newer token.
+            return config;
+        }
+        if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
         return config;
