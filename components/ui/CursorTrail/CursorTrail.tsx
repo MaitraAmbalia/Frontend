@@ -11,7 +11,7 @@ interface Point {
 }
 
 export default function CursorTrail() {
-    const enabled = usePathname() !== "/dashboard/submission";
+    const enabled = !["/dashboard/submission", "/2027Panel"].includes(usePathname());
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const pointsRef = useRef<Point[]>([]);
     const animationFrameRef = useRef<number | undefined>(undefined);
