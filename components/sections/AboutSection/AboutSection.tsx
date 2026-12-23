@@ -20,22 +20,22 @@ export default function AboutSection() {
       <div className={styles.imageWrapper}>
         <div className={styles.bgImageContainer}>
           <div className={styles.signViewport}>
-            <img
-              src="/about.svg"
-              alt="About HackaMined"
-              className={styles.aboutImage}
-            />
+            <div className={styles.signArtwork}>
+              <img
+                src="/about.svg"
+                alt=""
+                className={styles.aboutImage}
+              />
+              <div className={styles.textBox}>
+                <p className={styles.p1}>
+                  Join us for an exciting 48-hour hackathon where innovation meets
+                  creativity. Build groundbreaking solutions, connect with fellow
+                  developers, and compete for amazing prizes.
+                </p>
+                <p className={styles.p2}>Organized by CSI and COE-DS</p>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className={styles.textBox}>
-          {/* <h2>About HackaMined</h2> */}
-          <p className={styles.p1}>
-            Join us for an exciting 48-hour hackathon where innovation meets
-            creativity. Build groundbreaking solutions, connect with fellow
-            developers, and compete for amazing prizes.
-          </p>
-          <br />
-          <p className={styles.p2}>Organized by CSI and COE-DS</p>
         </div>
       </div>
 

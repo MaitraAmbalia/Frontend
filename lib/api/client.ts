@@ -1,5 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import { getToken, removeToken } from '../auth/token';
+import { clearSessionAndRedirect, ensureCurrentSession, getToken } from '../auth/token';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -7,14 +7,17 @@ if (!API_BASE_URL) {
     throw new Error('NEXT_PUBLIC_API_BASE_URL is not defined in environment variables');
 }
 
-// Create axios instance
-const apiClient: AxiosInstance = axios.create({
+const clientOptions = {
     baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json',
     },
     timeout: 30000, // 30 seconds (matches backend maxDuration)
-});
+};
+
+// Only authenticated requests should be able to invalidate an existing session.
+export const publicApiClient: AxiosInstance = axios.create(clientOptions);
+const apiClient: AxiosInstance = axios.create(clientOptions);
 
 // Request interceptor - attach JWT token
 apiClient.interceptors.request.use(
@@ -30,24 +33,37 @@ apiClient.interceptors.request.use(
     }
 );
 
-// Response interceptor - handle errors
+function requestSession(config: InternalAxiosRequestConfig): string | null {
+    const authorization = config.headers.get('Authorization');
+    return typeof authorization === 'string' && authorization.startsWith('Bearer ')
+        ? authorization.slice(7) : null;
+}
+
+// Reject late results from a previous account before any caller consumes them.
 apiClient.interceptors.response.use(
     (response) => {
+        if (!ensureCurrentSession(requestSession(response.config))) {
+            return Promise.reject(new axios.CanceledError('Session changed'));
+        }
         return response;
     },
     (error: AxiosError) => {
+        if (error.config && !ensureCurrentSession(requestSession(error.config))) {
+            return Promise.reject(new axios.CanceledError('Session changed'));
+        }
         // Handle different error scenarios
         if (error.response) {
             const status = error.response.status;
 
             switch (status) {
-                case 401:
-                    // Unauthorized - clear token and redirect to home
-                    removeToken();
-                    if (typeof window !== 'undefined') {
-                        window.location.href = '/';
+                case 401: {
+                    const currentToken = getToken();
+                    // A delayed response may belong to a previous session.
+                    if (currentToken && error.config?.headers.get('Authorization') === `Bearer ${currentToken}`) {
+                        clearSessionAndRedirect('/login?reason=session-expired');
                     }
                     break;
+                }
                 case 403:
                     // Forbidden - permission denied or deadline passed
                     console.error('Permission denied:', error.response.data);

@@ -40,6 +40,15 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
+### Browser regression tests
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+The tests launch a local frontend on port 3002 and intercept API requests with synthetic accounts. They do not require a live backend or real Google credentials.
+
 ## 🎨 Design System
 
 All design tokens are in `styles/variables.scss`:

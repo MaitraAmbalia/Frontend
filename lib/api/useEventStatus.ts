@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import apiClient from './client';
+import { publicApiClient } from './client';
 
 type EventStatus = { registrationsOpen: boolean; teamsOpen: boolean };
 
@@ -17,7 +17,7 @@ export function useEventStatus() {
             controller = new AbortController();
             const { signal } = controller;
             try {
-                const { data } = await apiClient.get<EventStatus>('/event', { signal, timeout: 8000 });
+                const { data } = await publicApiClient.get<EventStatus>('/event', { signal, timeout: 8000 });
                 if (signal.aborted) return;
                 if (typeof data?.registrationsOpen !== 'boolean' || typeof data.teamsOpen !== 'boolean') {
                     throw new Error('Invalid event status');

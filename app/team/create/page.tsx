@@ -4,6 +4,7 @@ import { useEventStatus } from '@/lib/api/useEventStatus';
 import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/authStore';
+import { ensureCurrentSession, getToken } from '@/lib/auth/token';
 import { createTeam } from '@/lib/api/team';
 import { validateTeamName } from '@/lib/utils/validation';
 import { getErrorMessage, isDeadlineError } from '@/lib/utils/errors';
@@ -22,12 +23,17 @@ export default function CreateTeamPage() {
         if (isLoading) { checkAuth(); return; }
 
         if (!isAuthenticated) {
-            router.push('/');
+            router.replace('/login');
         }
     }, [isAuthenticated, isLoading, router, checkAuth]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
+        const sessionToken = getToken();
+        if (!sessionToken) {
+            router.replace('/login');
+            return;
+        }
         setError(null);
 
         // Validate team name
@@ -41,10 +47,12 @@ export default function CreateTeamPage() {
 
         try {
             const team = await createTeam(teamName);
+            if (!ensureCurrentSession(sessionToken)) return;
 
             // Redirect to team page
             router.push(`/team/${team.id}`);
         } catch (err) {
+            if (!ensureCurrentSession(sessionToken)) return;
             console.error('Create Team Error:', err);
 
             if (isDeadlineError(err)) {

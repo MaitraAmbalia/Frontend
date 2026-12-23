@@ -8,6 +8,8 @@ import { useAuthStore } from "@/lib/stores/authStore";
 import { getUserProfile } from "@/lib/api/user";
 import { getTeam, deleteTeam } from "@/lib/api/team";
 import { User, Team, Invitation } from "@/types";
+import { getErrorMessage } from "@/lib/utils/errors";
+import { ensureCurrentSession, getToken } from "@/lib/auth/token";
 
 import TeamStatus from "@/components/dashboard/TeamStatus";
 import TeamCreationModal from "@/components/team/TeamCreationModal";
@@ -26,9 +28,10 @@ type DashboardView = "individual" | "team";
 export default function DashboardPage() {
     const router = useRouter();
     const { status, failed } = useEventStatus();
-    const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
+    const { isAuthenticated, isLoading, checkAuth, setUser: setAuthUser } = useAuthStore();
 
     const [user, setUser] = useState<User | null>(null);
+    const [profileError, setProfileError] = useState<string | null>(null);
     const [team, setTeam] = useState<Team | null>(null);
     const [teamInvitations, setTeamInvitations] = useState<Invitation[]>([]);
     const [currentView, setCurrentView] = useState<DashboardView>("individual");
@@ -44,9 +47,17 @@ export default function DashboardPage() {
     }, [checkAuth]);
 
     const loadData = useCallback(async () => {
+        const sessionToken = getToken();
+        if (!sessionToken) {
+            router.replace("/login");
+            return;
+        }
+        setProfileError(null);
         try {
             const profile = await getUserProfile();
+            if (!ensureCurrentSession(sessionToken)) return;
             setUser(profile);
+            setAuthUser(profile);
 
             // Redirect to registration if user hasn't completed registration
             if (profile.registrationStatus === 'PENDING') {
@@ -60,22 +71,26 @@ export default function DashboardPage() {
                         ? profile.teamId
                         : profile.teamId.id;
                     const { team: teamData, invitations } = await getTeam(teamId);
+                    if (!ensureCurrentSession(sessionToken)) return;
                     setTeam(teamData);
                     setTeamInvitations(invitations || []);
                 } catch (teamError) {
+                    if (!ensureCurrentSession(sessionToken)) return;
                     console.error('Failed to load team data:', teamError);
                     // User can still see their profile even if team fails to load
                 }
             }
         } catch (error) {
+            if (!ensureCurrentSession(sessionToken)) return;
             console.error('Failed to load user data:', error);
+            setProfileError(getErrorMessage(error));
         }
-    }, [router]);
+    }, [router, setAuthUser]);
 
     useEffect(() => {
         if (isLoading) return;
         if (!isAuthenticated) {
-            router.push("/");
+            router.replace("/login");
             return;
         }
         loadData();
@@ -135,7 +150,27 @@ export default function DashboardPage() {
         }
     };
 
-    if (!user || user.registrationStatus === 'PENDING') return null;
+    if (isLoading || !isAuthenticated || !user || user.registrationStatus === 'PENDING') {
+        return (
+            <main className={styles.pageContainer}>
+                <Starfield />
+                <div className={styles.loginWrapper}>
+                    <div className={styles.tempMainPanel}>
+                        <div className={styles.profileFeedback}>
+                            {profileError ? (
+                                <>
+                                    <p role="alert">{profileError}</p>
+                                    <button className={styles.navButton} onClick={loadData}>Try again</button>
+                                </>
+                            ) : (
+                                <p role="status">Loading your dashboard…</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </main>
+        );
+    }
     const teamsOpen = status?.teamsOpen === true;
     const capacity = team && teamCapacity(team, teamInvitations);
     const canInvite = user.isTeamLeader && teamsOpen && team?.status === 'OPEN' && !!capacity?.available;

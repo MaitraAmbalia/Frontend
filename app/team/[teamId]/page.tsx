@@ -6,6 +6,7 @@ import { useEventStatus } from '@/lib/api/useEventStatus';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/authStore';
+import { ensureCurrentSession, getToken } from '@/lib/auth/token';
 import { getTeam } from '@/lib/api/team';
 import { Team, User, Invitation, getUserId } from '@/types';
 import { getErrorMessage } from '@/lib/utils/errors';
@@ -32,15 +33,23 @@ export default function TeamManagementPage() {
     const canEdit = status?.teamsOpen === true && team?.status === 'OPEN';
 
     const loadTeamData = useCallback(async () => {
+        const sessionToken = getToken();
+        if (!sessionToken) return;
         setLoading(true);
         setError(null);
 
         try {
-            if (!useAuthStore.getState().user) setUser(await getUserProfile());
+            if (!useAuthStore.getState().user) {
+                const profile = await getUserProfile();
+                if (!ensureCurrentSession(sessionToken)) return;
+                setUser(profile);
+            }
             const { team: teamData, invitations } = await getTeam(teamId);
+            if (!ensureCurrentSession(sessionToken)) return;
             setInvitations(invitations || []);
             setTeam(teamData);
         } catch (err) {
+            if (!ensureCurrentSession(sessionToken)) return;
             console.error('Team Load Error:', err);
             setError(getErrorMessage(err));
         } finally {
@@ -52,7 +61,7 @@ export default function TeamManagementPage() {
         if (isLoading) { checkAuth(); return; }
 
         if (!isAuthenticated) {
-            router.push('/');
+            router.replace('/login');
             return;
         }
 

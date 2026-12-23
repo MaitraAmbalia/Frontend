@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import styles from "./Header.module.scss";
 import { NavItem } from "@/types";
 import { useAuthStore } from "@/lib/stores/authStore";
+import { reloadSession, TOKEN_KEY } from "@/lib/auth/token";
 import { MENTORS_SECTION_ENABLED } from "@/lib/config/mentors";
 
 const baseNavItems: NavItem[] = [
@@ -21,6 +22,13 @@ export default function Header() {
 
   useEffect(() => {
     checkAuth();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage && (event.key === TOKEN_KEY || event.key === null)) {
+        reloadSession();
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, [checkAuth]);
 
   // Build nav items dynamically based on auth status

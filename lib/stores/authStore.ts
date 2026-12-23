@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { User, Team } from '@/types';
-import { setToken as saveToken, removeToken, isAuthenticated as checkAuth } from '../auth/token';
+import { setToken as saveToken, clearSessionAndRedirect, isAuthenticated as checkAuth } from '../auth/token';
 
 interface AuthState {
     user: User | null;
@@ -33,16 +33,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     },
 
     logout: () => {
-        removeToken();
+        clearSessionAndRedirect('/');
         set({
             user: null,
             isAuthenticated: false,
             isLoading: false,
         });
-        // Redirect to home
-        if (typeof window !== 'undefined') {
-            window.location.href = '/';
-        }
     },
 
     updateUser: (userData) => {
