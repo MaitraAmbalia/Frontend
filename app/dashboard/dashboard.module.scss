@@ -676,3 +676,14 @@
     width: 100%;
   }
 }
+
+.profileFeedback {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  color: #f1f5f9;
+  text-align: center;
+}

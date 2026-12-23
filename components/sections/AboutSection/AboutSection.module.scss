@@ -76,7 +76,15 @@
   }
 }
 
+.signArtwork {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  container-type: inline-size;
+}
+
 .aboutImage {
+  display: block;
   width: 100%;
   height: auto;
   // Clip the lower sign and its brackets before the viewport crops the artwork.
@@ -84,93 +92,46 @@
 }
 
 .textBox {
+  // The cream panel spans the upper portion of the square SVG.
+  // Anchor the text to the artwork so it scales and moves with the sign.
   position: absolute;
-  top: 50%;
-  left: 55%;
-  transform: translate(-50%, -50%) rotate(0.5deg);
-  z-index: 2;
-
-  padding: 2rem;
-  max-width: 600px;
-  width: 115%;
+  top: 25%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48%;
+  height: 26%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.6cqw;
+  text-align: center;
   color: $color-black;
 
-  @media (min-width: 769px) and (max-width: $breakpoint-tablet) {
-    top: max(50.6%, calc(80vh - 22.5vw));
-    width: 96%;
-    padding: 0.5rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-
-    br {
-      display: none;
-    }
-  }
-
-  @media (max-width: $breakpoint-mobile) {
-    top: 11.7%;
-    left: 50.7%;
-    transform: translateX(-50%);
-    width: 66.5%;
-    max-width: none;
-    height: 26.8%;
-    padding: 1cqw 1.5cqw;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 1.4cqw;
-    text-align: center;
-    box-sizing: border-box;
-
-    br {
-      display: none;
-    }
-  }
-
-  h2 {
-    font-size: clamp(1.5rem, 3vw, 2.5rem);
-    margin: 0 0 1rem 0;
-    font-weight: bold;
-  }
-
   .p1 {
-    font-size: clamp(0.9rem, 1.5vw, 1.25rem);
-    line-height: 1.5;
+    font-size: 2.2cqw;
+    line-height: 1.4;
     margin: 0;
-    opacity: 0.9;
-    rotate: 0.5deg;
-
-    @media (min-width: 769px) and (max-width: $breakpoint-tablet) {
-      font-size: clamp(0.72rem, 1.1vw, 1.05rem);
-      line-height: 1.35;
-    }
-
-    @media (max-width: $breakpoint-mobile) {
-      font-size: 3.45cqw;
-      line-height: 1.27;
-      rotate: 0deg;
-    }
   }
 
   .p2 {
-    font-size: clamp(0.7rem, 1.5vw, 1.25rem);
-    line-height: 1.5;
+    font-size: 2.05cqw;
+    line-height: 1.3;
+    font-weight: 600;
     margin: 0;
-    opacity: 0.9;
-    rotate: -0.8deg;
+  }
 
-    @media (min-width: 769px) and (max-width: $breakpoint-tablet) {
-      font-size: clamp(0.68rem, 1vw, 1rem);
-      line-height: 1.3;
+  @media (max-width: $breakpoint-mobile) {
+    gap: 1cqw;
+
+    .p1 {
+      font-size: 2.5cqw;
+      line-height: 1.27;
     }
 
-    @media (max-width: $breakpoint-mobile) {
-      font-size: 3.05cqw;
+    .p2 {
+      font-size: 2.2cqw;
       line-height: 1.2;
-      font-weight: 600;
-      rotate: 0deg;
     }
   }
 }

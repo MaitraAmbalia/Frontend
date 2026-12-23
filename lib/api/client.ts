@@ -7,14 +7,17 @@ if (!API_BASE_URL) {
     throw new Error('NEXT_PUBLIC_API_BASE_URL is not defined in environment variables');
 }
 
-// Create axios instance
-const apiClient: AxiosInstance = axios.create({
+const clientOptions = {
     baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json',
     },
     timeout: 30000, // 30 seconds (matches backend maxDuration)
-});
+};
+
+// Only authenticated requests should be able to invalidate an existing session.
+export const publicApiClient: AxiosInstance = axios.create(clientOptions);
+const apiClient: AxiosInstance = axios.create(clientOptions);
 
 // Request interceptor - attach JWT token
 apiClient.interceptors.request.use(
@@ -41,13 +44,17 @@ apiClient.interceptors.response.use(
             const status = error.response.status;
 
             switch (status) {
-                case 401:
-                    // Unauthorized - clear token and redirect to home
-                    removeToken();
-                    if (typeof window !== 'undefined') {
-                        window.location.href = '/';
+                case 401: {
+                    const currentToken = getToken();
+                    // A delayed response may belong to a previous session.
+                    if (currentToken && error.config?.headers.get('Authorization') === `Bearer ${currentToken}`) {
+                        removeToken();
+                        if (typeof window !== 'undefined') {
+                            window.location.replace('/login?reason=session-expired');
+                        }
                     }
                     break;
+                }
                 case 403:
                     // Forbidden - permission denied or deadline passed
                     console.error('Permission denied:', error.response.data);

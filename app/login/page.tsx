@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
 import GoogleSignIn from "@/components/auth/GoogleSignIn";
 import Starfield from "@/components/ui/Starfield/Starfield";
@@ -11,6 +11,12 @@ import styles from "./login.module.scss";
 import { loginWithGoogle } from "@/lib/api/auth";
 import { getErrorMessage } from "@/lib/utils/errors";
 import { RegistrationStatus } from "@/types";
+
+function SessionExpiredMessage() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("reason") !== "session-expired") return null;
+  return <p role="status" className={styles.disclaimer}>Your session has expired. Please sign in again.</p>;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -57,6 +63,9 @@ export default function LoginPage() {
 
             <div className={styles.formRegion}>
               <h2>Sign In to HackaMined</h2>
+              <Suspense fallback={null}>
+                <SessionExpiredMessage />
+              </Suspense>
 
               {error && (
                 <div className="mb-4 text-red-500 bg-red-500/10 p-2 rounded text-sm text-center">
