@@ -9,6 +9,7 @@ import { getUserProfile } from "@/lib/api/user";
 import { getTeam, deleteTeam } from "@/lib/api/team";
 import { User, Team, Invitation } from "@/types";
 import { getErrorMessage } from "@/lib/utils/errors";
+import { getSubmissionView, isSubmissionsDisabled } from "@/lib/api/submissions";
 import { ensureCurrentSession, getToken } from "@/lib/auth/token";
 
 import TeamStatus from "@/components/dashboard/TeamStatus";
@@ -35,6 +36,7 @@ export default function DashboardPage() {
     const [team, setTeam] = useState<Team | null>(null);
     const [teamInvitations, setTeamInvitations] = useState<Invitation[]>([]);
     const [currentView, setCurrentView] = useState<DashboardView>("individual");
+    const [submissionAvailable, setSubmissionAvailable] = useState(false);
     const [teamAction, setTeamAction] = useState<'create' | 'join'>('create');
     const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
     const [isInviting, setIsInviting] = useState(false);
@@ -95,6 +97,39 @@ export default function DashboardPage() {
         }
         loadData();
     }, [isAuthenticated, isLoading, router, loadData]);
+
+    useEffect(() => {
+        if (currentView !== "team" || !isAuthenticated) return;
+        const sessionToken = getToken();
+        if (!sessionToken) return;
+        let active = true;
+        let checking = false;
+        const controller = new AbortController();
+
+        const checkSubmissionAvailability = async () => {
+            if (checking) return;
+            checking = true;
+            try {
+                await getSubmissionView(sessionToken, controller.signal);
+                if (active && ensureCurrentSession(sessionToken)) setSubmissionAvailable(true);
+            } catch (err) {
+                if (active && ensureCurrentSession(sessionToken)) {
+                    // The explicit feature gate is independent of submission windows.
+                    setSubmissionAvailable(!isSubmissionsDisabled(err));
+                }
+            } finally {
+                checking = false;
+            }
+        };
+
+        void checkSubmissionAvailability();
+        window.addEventListener("focus", checkSubmissionAvailability);
+        return () => {
+            active = false;
+            controller.abort();
+            window.removeEventListener("focus", checkSubmissionAvailability);
+        };
+    }, [currentView, isAuthenticated]);
 
     const handleTeamCreated = (newTeam: Team) => {
         setTeam(newTeam);
@@ -292,6 +327,14 @@ export default function DashboardPage() {
                                     >
                                         Rulebook 📖
                                     </button>
+                                    {submissionAvailable && (
+                                        <button
+                                            className={styles.submissionButton}
+                                            onClick={() => router.push("/dashboard/submission")}
+                                        >
+                                            Project Submission →
+                                        </button>
+                                    )}
                                     <button
                                         className={styles.guideButton}
                                         onClick={() => setShowTeamGuide(true)}

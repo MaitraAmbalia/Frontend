@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import styles from "./CursorTrail.module.css";
 
 interface Point {
@@ -10,6 +11,7 @@ interface Point {
 }
 
 export default function CursorTrail() {
+    const enabled = usePathname() !== "/dashboard/submission";
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const pointsRef = useRef<Point[]>([]);
     const animationFrameRef = useRef<number | undefined>(undefined);
@@ -19,6 +21,7 @@ export default function CursorTrail() {
     const MIN_DISTANCE = 5; // Minimum distance between points to avoid clutter
 
     useEffect(() => {
+        if (!enabled) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
 
@@ -149,7 +152,9 @@ export default function CursorTrail() {
                 cancelAnimationFrame(animationFrameRef.current);
             }
         };
-    }, []);
+    }, [enabled]);
+
+    if (!enabled) return null;
 
     return (
         <>

@@ -48,3 +48,8 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* Data-entry pages use the native pointer instead of the decorative trail. */
+body:has(main[data-native-cursor]) :where(*) { cursor: auto; }
+body:has(main[data-native-cursor]) :where(a, button:not(:disabled), label[for], input[type="radio"]) { cursor: pointer; }
+body:has(main[data-native-cursor]) :where(input:not([type="radio"])) { cursor: text; }

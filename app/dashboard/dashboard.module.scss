@@ -152,13 +152,15 @@
 .topActions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
   padding: 0 0.5rem;
 }
 
 .rulebookButton,
-.guideButton {
+.guideButton,
+.submissionButton {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -178,6 +180,18 @@
     background: #334155;
     color: #f1f5f9;
     border-color: #94a3b8;
+  }
+}
+
+.submissionButton {
+  border-color: #fbb040;
+  color: #f7d18a;
+  background: rgba(251, 176, 64, 0.1);
+
+  &:hover {
+    background: rgba(251, 176, 64, 0.18);
+    color: #fff1d0;
+    border-color: #fbb040;
   }
 }
 
