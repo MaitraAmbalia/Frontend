@@ -1,5 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import { getToken, removeToken } from '../auth/token';
+import { clearSessionAndRedirect, ensureCurrentSession, getToken } from '../auth/token';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -33,12 +33,24 @@ apiClient.interceptors.request.use(
     }
 );
 
-// Response interceptor - handle errors
+function requestSession(config: InternalAxiosRequestConfig): string | null {
+    const authorization = config.headers.get('Authorization');
+    return typeof authorization === 'string' && authorization.startsWith('Bearer ')
+        ? authorization.slice(7) : null;
+}
+
+// Reject late results from a previous account before any caller consumes them.
 apiClient.interceptors.response.use(
     (response) => {
+        if (!ensureCurrentSession(requestSession(response.config))) {
+            return Promise.reject(new axios.CanceledError('Session changed'));
+        }
         return response;
     },
     (error: AxiosError) => {
+        if (error.config && !ensureCurrentSession(requestSession(error.config))) {
+            return Promise.reject(new axios.CanceledError('Session changed'));
+        }
         // Handle different error scenarios
         if (error.response) {
             const status = error.response.status;
@@ -48,10 +60,7 @@ apiClient.interceptors.response.use(
                     const currentToken = getToken();
                     // A delayed response may belong to a previous session.
                     if (currentToken && error.config?.headers.get('Authorization') === `Bearer ${currentToken}`) {
-                        removeToken();
-                        if (typeof window !== 'undefined') {
-                            window.location.replace('/login?reason=session-expired');
-                        }
+                        clearSessionAndRedirect('/login?reason=session-expired');
                     }
                     break;
                 }

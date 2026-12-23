@@ -9,6 +9,7 @@ import { getUserProfile } from "@/lib/api/user";
 import { getTeam, deleteTeam } from "@/lib/api/team";
 import { User, Team, Invitation } from "@/types";
 import { getErrorMessage } from "@/lib/utils/errors";
+import { ensureCurrentSession, getToken } from "@/lib/auth/token";
 
 import TeamStatus from "@/components/dashboard/TeamStatus";
 import TeamCreationModal from "@/components/team/TeamCreationModal";
@@ -46,9 +47,15 @@ export default function DashboardPage() {
     }, [checkAuth]);
 
     const loadData = useCallback(async () => {
+        const sessionToken = getToken();
+        if (!sessionToken) {
+            router.replace("/login");
+            return;
+        }
         setProfileError(null);
         try {
             const profile = await getUserProfile();
+            if (!ensureCurrentSession(sessionToken)) return;
             setUser(profile);
             setAuthUser(profile);
 
@@ -64,14 +71,17 @@ export default function DashboardPage() {
                         ? profile.teamId
                         : profile.teamId.id;
                     const { team: teamData, invitations } = await getTeam(teamId);
+                    if (!ensureCurrentSession(sessionToken)) return;
                     setTeam(teamData);
                     setTeamInvitations(invitations || []);
                 } catch (teamError) {
+                    if (!ensureCurrentSession(sessionToken)) return;
                     console.error('Failed to load team data:', teamError);
                     // User can still see their profile even if team fails to load
                 }
             }
         } catch (error) {
+            if (!ensureCurrentSession(sessionToken)) return;
             console.error('Failed to load user data:', error);
             setProfileError(getErrorMessage(error));
         }

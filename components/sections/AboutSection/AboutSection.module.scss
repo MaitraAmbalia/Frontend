@@ -62,17 +62,15 @@
 }
 
 .signViewport {
-  width: 200%;
-  min-width: min(1024px, 200%); // Preserve the SVG’s intrinsic width on desktop.
-  max-height: 120vh;
-  overflow: hidden;
+  // Preserve the normal desktop artwork size, but reduce it for short viewports.
+  // The image and its text remain together without clipping the content layer.
+  width: min(max(1024px, 100%), 160vh);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
 
   @media (max-width: $breakpoint-mobile) {
     width: 100%;
-    min-width: 0;
-    max-height: none;
   }
 }
 

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/authStore";
+import { ensureCurrentSession, getToken } from "@/lib/auth/token";
 import GoogleSignIn from "@/components/auth/GoogleSignIn";
 import Starfield from "@/components/ui/Starfield/Starfield";
 import Link from "next/link";
@@ -31,12 +32,14 @@ export default function LoginPage() {
   }, [isAuthenticated, user, router, checkAuth]);
 
   const handleGoogleSuccess = async (credential: string) => {
+    const sessionToken = getToken();
     setError(null);
 
     try {
       const authResponse = await loginWithGoogle(credential);
-      login(authResponse.data.token, authResponse.data.user);
+      if (ensureCurrentSession(sessionToken)) login(authResponse.data.token, authResponse.data.user);
     } catch (err) {
+      if (!ensureCurrentSession(sessionToken)) return;
       console.error("Login error:", err);
       setError(getErrorMessage(err));
     }
