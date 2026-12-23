@@ -26,13 +26,30 @@ function formatTime(value: string) {
 }
 
 function getFailure(error: unknown) {
-  const response = (error as AxiosError<{ code?: string; message?: string }>).response;
+  const response = (error as AxiosError<{ code?: string; message?: string }> | null)?.response;
   return {
     status: response?.status,
     code: response?.data?.code,
     message: response?.data?.message,
   };
 }
+
+function retryDeadline(error: unknown): number | null {
+  const { status } = getFailure(error);
+  if (status !== 429 && status !== 503) return null;
+  const header = (error as AxiosError).response?.headers["retry-after"];
+  if (header !== undefined && header !== null) {
+    const seconds = Number(header);
+    const date = typeof header === "string" ? Date.parse(header) : NaN;
+    const until = Number.isFinite(seconds) ? Date.now() + seconds * 1000 : date;
+    if (Number.isFinite(until)) return Math.max(Date.now() + 1000, until);
+  }
+  // The live cross-origin API may not expose Retry-After. Avoid rapid retries.
+  return status === 429 ? Date.now() + 60_000 : null;
+}
+
+// These backend refusals occur after the original idempotency key is checked.
+const conclusiveReplayRefusals = new Set(["WINDOW_CLOSED", "STALE_REVISION", "TRACK_LOCKED", "NO_SELECTION", "TEAM_SIZE", "INCOMPLETE_ROSTER", "INVALID_TRACK"]);
 
 function errorMessage(error: unknown) {
   const { status, code, message } = getFailure(error);
@@ -87,7 +104,7 @@ function TeamSummary({ view, refresh, busy }: { view: SubmissionView; refresh: (
         <dl className={styles.teamDetails}>
           <div><dt>Team code</dt><dd className={styles.teamCode}>{team.teamCode || "—"}</dd></div>
           <div><dt>Confirmed members</dt><dd>{team.memberCount} / 5</dd></div>
-          <div><dt>Team leader</dt><dd>{team.leader}</dd></div>
+          <div><dt>Team leader</dt><dd>{team.leader || "—"}</dd></div>
           {trackName && <div><dt>Confirmed track</dt><dd>{trackName}</dd></div>}
         </dl>
       ) : <p className={styles.muted}>No team details available.</p>}
@@ -188,18 +205,21 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
   const [expectedRevision, setExpectedRevision] = useState<number | null>(
     restored.expectedRevision ?? initialView.submission?.receipt.revision ?? null
   );
-  const [review, setReview] = useState<"track" | "final" | null>(null);
+  const [review, setReview] = useState<"track" | "final" | "discard" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [retryUntil, setRetryUntil] = useState<number | null>(null);
+  const [retryUntil, setRetryUntil] = useState<number | null>(restored.retryUntil ?? null);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
+  const [recoveryConflict, setRecoveryConflict] = useState(false);
   const [dirty, setDirty] = useState(!!restored.links);
   const lock = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const lastAutoRefresh = useRef(0);
+  const viewReceivedAt = useRef(performance.now());
 
   useEffect(() => {
-    if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, selectedTrackId: trackId || undefined, operation: pending });
-  }, [scope, links, pending, dirty, expectedRevision, trackId]);
+    if (scope) saveDraft(scope, { links: dirty ? links : undefined, expectedRevision: dirty ? expectedRevision ?? undefined : undefined, selectedTrackId: trackId || undefined, operation: pending, retryUntil: retryUntil ?? undefined });
+  }, [scope, links, pending, dirty, expectedRevision, trackId, retryUntil]);
 
   const refresh = useCallback(async () => {
     try {
@@ -214,17 +234,25 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
         onTeamChanged();
         throw new Error("Your team changed. Loading the new team.");
       }
+      viewReceivedAt.current = performance.now();
       setView(updated);
+      if (!dirty && !pending && !editing && !review) {
+        setLinks(updated.submission?.links || emptyLinks);
+        setExpectedRevision(updated.submission?.receipt.revision ?? null);
+        if (updated.submission) setTrackId("");
+      }
       setViewFresh(true);
       return updated;
     } catch (err) {
       setViewFresh(false);
+      const deadline = retryDeadline(err);
+      if (deadline) setRetryUntil(deadline);
       throw err;
     }
-  }, [sessionToken, originalTeamCode, originalHasTeam, onTeamChanged]);
+  }, [sessionToken, originalTeamCode, originalHasTeam, onTeamChanged, dirty, pending, editing, review]);
 
   const refreshStatus = useCallback(async () => {
-    if (lock.current) return;
+    if (lock.current || (retryUntil !== null && Date.now() < retryUntil)) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -236,12 +264,24 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
       lock.current = false;
       setBusy(false);
     }
-  }, [refresh]);
+  }, [refresh, retryUntil]);
 
   useEffect(() => {
-    const onFocus = () => { if (!document.hidden && !lock.current) void refreshStatus(); };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    const revalidate = () => {
+      const now = Date.now();
+      if (document.hidden || lock.current || now - lastAutoRefresh.current < 1000) return;
+      lastAutoRefresh.current = now;
+      void refreshStatus();
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) revalidate(); };
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, [refreshStatus]);
 
   useEffect(() => {
@@ -251,7 +291,8 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
       .filter(time => time > serverNow)
       .sort((a, b) => a - b)[0];
     if (!nextBoundary) return;
-    const timeout = window.setTimeout(() => { void refreshStatus(); }, Math.min(nextBoundary - serverNow + 500, 2147483647));
+    const remaining = nextBoundary - serverNow - (performance.now() - viewReceivedAt.current) + 500;
+    const timeout = window.setTimeout(() => { void refreshStatus(); }, Math.max(0, Math.min(remaining, 2147483647)));
     return () => window.clearTimeout(timeout);
   }, [view.serverTime, view.windows, refreshStatus]);
 
@@ -276,6 +317,10 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
     let sent = false;
     try {
       const latest = await refresh();
+      if (recovering && latest.team?.role !== "LEADER") {
+        setError("The current team leader must recover the saved request. Its original key has been kept.");
+        return;
+      }
       if (!recovering) {
         if (operation.stage === "track") {
           const { trackId } = operation.body;
@@ -329,19 +374,24 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
     } catch (err) {
       if (!ensureCurrentSession(sessionToken)) return;
       if (!sent) {
-        setError("Could not verify the current team and submission state. Refresh and try again.");
+        setError(getFailure(err).status === 429
+          ? "The backend is rate limiting status checks. Wait before refreshing or retrying."
+          : "Could not verify the current team and submission state. Refresh and try again.");
         return;
       }
       const failure = getFailure(err);
+      const deadline = retryDeadline(err);
+      if (deadline) setRetryUntil(deadline);
       if (failure.status === 429) {
-        const header = (err as AxiosError).response?.headers["retry-after"];
-        const seconds = Number(header);
-        const date = typeof header === "string" ? Date.parse(header) : NaN;
-        const until = Number.isFinite(seconds) ? Date.now() + seconds * 1000 : date;
-        setRetryUntil(Number.isFinite(until) ? Math.max(Date.now() + 1000, until) : Date.now() + 5000);
         setError("The backend is rate limiting requests. Wait before retrying the same operation.");
       } else if (!failure.status || failure.status >= 500 || failure.status === 401) {
         setError("The result has not been confirmed. Retry the same request to recover its receipt.");
+      } else if (recovering && !conclusiveReplayRefusals.has(failure.code || "")) {
+        // The server may reject access or validation before looking up the original key.
+        // Keep the unresolved operation until it can be recovered.
+        setRecoveryConflict(failure.code === "KEY_REUSED");
+        setError(errorMessage(err) + " The original recovery request has been kept.");
+        try { await refresh(); } catch { /* Keep the unresolved operation and last view. */ }
       } else {
         setPending(undefined);
         setError(errorMessage(err));
@@ -356,7 +406,33 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
     }
   };
 
+  const dismissRecovery = async () => {
+    if (!pending || lock.current || !ensureCurrentSession(sessionToken)) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const latest = await refresh();
+      setPending(undefined);
+      setRecoveryConflict(false);
+      setReview(null);
+      if (!dirty) {
+        setLinks(latest.submission?.links || emptyLinks);
+        setExpectedRevision(latest.submission?.receipt.revision ?? null);
+      }
+      setError("Saved recovery request dismissed. Review the current submission before starting a new request.");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+
   const confirm = () => {
+    if (review === "discard") {
+      void dismissRecovery();
+      return;
+    }
     if (busy || pending || !viewFresh || !originalTeamCode || view.team?.teamCode !== originalTeamCode || !ensureCurrentSession(sessionToken)) return;
     if (review === "track" && view.canSelect && trackId && view.tracks.some(track => track.id === trackId)) {
       void runOperation({ stage: "track", key: crypto.randomUUID(), body: { teamCode: originalTeamCode, trackId } });
@@ -402,14 +478,19 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
     <>
       <Progress receipt={view.submission?.receipt} editing={editing} />
       <div className={styles.layout}>
-        <TeamSummary view={view} refresh={refreshStatus} busy={busy} />
+        <TeamSummary view={view} refresh={refreshStatus} busy={busy || retryUntil !== null} />
         <section className={styles.panel} aria-busy={busy}>
           {error && <div role="alert" className={styles.alert}>{error}{!viewFresh && " Refresh status before starting a new submission."}</div>}
           {pending && (
             <div className={styles.recovery} role="status">
               <h3>Recover your last request</h3>
               <p>Keep the original request to avoid duplicating an accepted operation.</p>
-              <button className={styles.secondary} disabled={busy || retryUntil !== null} onClick={() => runOperation(pending, true)}>{retryUntil !== null ? "Waiting for retry limit…" : "Retry same request"}</button>
+              {view.team?.role === "LEADER"
+                ? <button className={styles.secondary} disabled={busy || retryUntil !== null} onClick={() => runOperation(pending, true)}>{retryUntil !== null ? "Waiting for retry limit…" : "Retry same request"}</button>
+                : <p>Recovery is available to the current team leader. Your original request is preserved.</p>}
+              {recoveryConflict && view.team?.role === "LEADER" && (
+                <button className={styles.textButton} disabled={busy || retryUntil !== null} onClick={() => setReview("discard")}>Dismiss saved request</button>
+              )}
             </div>
           )}
           {!view.submission ? (
@@ -429,7 +510,7 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
                     ))}
                     {visibleTracks.length === 0 && <p className={styles.muted}>No matching tracks.</p>}
                   </fieldset>
-                  <div className={styles.actions}><button className={styles.primary} disabled={!selectedTrack || !viewFresh || busy || !!pending} onClick={() => setReview("track")}>Review selection <span aria-hidden="true">→</span></button></div>
+                  <div className={styles.actions}><button className={styles.primary} disabled={!selectedTrack || !viewFresh || busy || !!pending || retryUntil !== null} onClick={() => setReview("track")}>Review selection <span aria-hidden="true">→</span></button></div>
                 </>
               ) : (
                 <div className={styles.notice}><h3>Track selection unavailable</h3><p>{phaseNotice(view)}</p>
@@ -447,14 +528,14 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
               </div>}
               <form onSubmit={e => {
                 e.preventDefault();
-                if (busy || pending || stale || revisionChanged || !view.canSubmit || !viewFresh) return;
+                if (busy || pending || stale || revisionChanged || !view.canSubmit || !viewFresh || retryUntil !== null) return;
                 const cleaned = normalizeLinks(links);
                 const validation = validateLinks(cleaned);
                 setLinks(cleaned);
                 setErrors(validation);
-                if (!Object.keys(validation).length) {
-                  setReview("final");
-                }
+                const firstError = linkFields.find(field => validation[field.key]);
+                if (firstError) document.getElementById(firstError.key)?.focus();
+                else setReview("final");
               }} noValidate>
                 <div className={styles.linkFields}>
                   {linkFields.map(field => (
@@ -478,27 +559,29 @@ export default function SubmissionWorkspace({ initialView, scope, sessionToken, 
                 <div className={styles.tip}><span aria-hidden="true">↗</span><p>Open each link in a signed-out browser to make sure the judges can access it.</p></div>
                 <div className={styles.actions}>
                   {editing && <button className={styles.textButton} type="button" onClick={() => { setEditing(false); setDirty(false); setLinks(view.submission?.links || emptyLinks); }}>Cancel edit</button>}
-                  <button className={styles.primary} type="submit" disabled={busy || !!pending || stale || revisionChanged || !viewFresh}>Review submission <span aria-hidden="true">→</span></button>
+                  <button className={styles.primary} type="submit" disabled={busy || !!pending || stale || revisionChanged || !viewFresh || retryUntil !== null}>Review submission <span aria-hidden="true">→</span></button>
                 </div>
               </form>
             </>
-          ) : <Receipt view={view} onEdit={startEdit} actionDisabled={busy || !!pending || !viewFresh} />}
+          ) : <Receipt view={view} onEdit={startEdit} actionDisabled={busy || !!pending || !viewFresh || retryUntil !== null} />}
         </section>
       </div>
-      <dialog ref={dialogRef} className={styles.dialog} onCancel={() => setReview(null)}>
+      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="submission-confirmation-title" onCancel={() => setReview(null)}>
         <div className={styles.dialogContent}>
-          <h2>{review === "track" ? "Confirm your track" : accepted ? "Confirm correction" : "Review your submission"}</h2>
-          {review === "track" ? (
+          <h2 id="submission-confirmation-title">{review === "discard" ? "Dismiss saved recovery?" : review === "track" ? "Confirm your track" : accepted ? "Confirm correction" : "Review your submission"}</h2>
+          {review === "discard" ? (
+            <p>The original request may have been accepted. Dismissing only clears this browser&apos;s saved recovery. Your current server receipt will be refreshed first.</p>
+          ) : review === "track" ? (
             <><p>Once confirmed, your team cannot switch tracks.</p><div className={styles.reviewTrack}><span>{view.team?.name}</span><strong>{selectedTrack?.name}</strong><small>{selectedTrack?.id}</small></div></>
           ) : (
             <><p>Check the four links before confirming. You can edit them while submissions remain open.</p>
               <div className={styles.reviewContext}>{view.team?.name} · {view.tracks.find(track => track.id === view.submission?.receipt.trackId)?.name || view.submission?.receipt.trackId}</div>
               <div className={styles.reviewLinks}>{linkFields.map(field => <div key={field.key}><span>{field.label}</span><ProjectLinkDisplay value={links[field.key]} valid={!validateLink(field.key, links[field.key])} /></div>)}</div></>
           )}
-          {!viewFresh && <p role="alert" className={styles.alert}>Submission status must be refreshed before confirming. Close this dialog and refresh status.</p>}
+          {!viewFresh && review !== "discard" && <p role="alert" className={styles.alert}>Submission status must be refreshed before confirming. Close this dialog and refresh status.</p>}
           <div className={styles.dialogActions}>
-            <button type="button" className={styles.secondary} onClick={() => setReview(null)}>{review === "track" ? "Go back" : "Edit links"}</button>
-            <button type="button" className={styles.primary} disabled={busy || !viewFresh || (review === "track" ? !view.canSelect || !selectedTrack : !view.canSubmit || stale || revisionChanged)} onClick={confirm}>{review === "track" ? "Confirm track" : accepted ? "Save correction" : "Submit project"}</button>
+            <button type="button" className={styles.secondary} onClick={() => setReview(null)}>{review === "discard" ? "Keep recovery" : review === "track" ? "Go back" : "Edit links"}</button>
+            <button type="button" className={styles.primary} disabled={busy || retryUntil !== null || (review !== "discard" && (!viewFresh || (review === "track" ? !view.canSelect || !selectedTrack : !view.canSubmit || stale || revisionChanged)))} onClick={confirm}>{review === "discard" ? "Dismiss recovery" : review === "track" ? "Confirm track" : accepted ? "Save correction" : "Submit project"}</button>
           </div>
         </div>
       </dialog>
