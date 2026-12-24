@@ -42,7 +42,7 @@ export default function TeamFlowGuide({ isOpen, onClose }: TeamFlowGuideProps) {
                             <div className={styles.stepNumber}>Step 1</div>
                             <h4>Create or Join a Team</h4>
                             <p><strong>Create:</strong> Start a new team and become the leader.</p>
-                            <p><strong>Join:</strong> Enter a team code to join an existing team.</p>
+                            <p><strong>Join:</strong> Accept a pending invitation under the <strong>&quot;Join Team&quot;</strong> tab.</p>
                         </div>
                     </div>
 
@@ -116,13 +116,6 @@ export default function TeamFlowGuide({ isOpen, onClose }: TeamFlowGuideProps) {
                 </div>
 
                 <div className={styles.footer}>
-                    <div className={styles.tip}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
-                            <path d="M12 16V12M12 8H12.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        <span><strong>Tip:</strong> Share your team code with friends!</span>
-                    </div>
                     <button className={styles.closeBtn} onClick={onClose}>Got it!</button>
                 </div>
             </div>
